@@ -3,15 +3,33 @@
 #include <stdio.h>
 
 struct sprite {
-    // TODO
+    size_t width;
+    size_t height;
+    color_t *pixels;
+    size_t ref_count;
 };
 
 struct sprite_placement {
-    // TODO
+    struct sprite *sprite;
+    struct canvas *canvas;
+    struct sprite_placement *next;
+    struct sprite_placement *prev;
+    ssize_t x; 
+    ssize_t y;
+    ssize_t vx;
+    ssize_t vy;
+    ssize_t ax;
+    ssize_t ay;
+
 };
 
 struct canvas {
-    // TODO
+    size_t width;
+    size_t height;
+    color_t background_c;
+
+    struct sprite_placement *head;
+    struct sprite_placement *tail;
 };
 
 
@@ -58,16 +76,64 @@ struct bitmapv5_header {
 };
 
 
-struct canvas* animate_create_canvas(size_t height, size_t width,
+struct canvas* animate_create_canvas(ssize_t height, ssize_t width,
                                      color_t background_color){
-    // TODO
-    return NULL;
+    struct canvas* c = malloc(sizeof(struct canvas)); // 
+    if (c == NULL){
+        return NULL;
+    }
+    c->width = width;
+    c->height = height;
+    c->background_color = background_color;
+
+    c->head = NULL;
+    c->tail = NULL;
+
+
+    return c;
 }
 
 struct sprite* animate_create_sprite(const char* file) {
-    // TODO
-    return NULL;
+    FILE *fp = fopen(file,"rb");
+    if (fp == NULL){
+        return NULL;;
+    }
+    struct bitmap_header header;
+    struct bitmapv5_header bh5; // contains information about how many pixels wide and pixel tall the image is
+    
+    //to read the first label
+    fread(&header, sizeof(struct bitmap_header), 1, fp);
+    //read the second label
+    fread(&bh5, sizeof(struct bitmapv5_header), 1, fp);
+    // to find where the pixels begin
+    fseek(fp, header.pixel_offset, SEEK_SET);
+
+    // create the struct box by itself:
+    struct sprite *s = malloc(sizeof(struct sprite));
+    if (s==NULL){
+        fclose(fp);
+        return NULL;
+    }
+
+    // the dimensions extracted
+    s -> width = bh5.bV5Width;
+    s -> height = bh5.bV5Height;
+    s -> ref_count = 0;
+    s -> pixels = malloc((s-> width * s -> height*sizeof(color_t)));
+    if (s-> pixels == NULL){
+        free(s);
+        fclose(fp);
+        return NULL;
+        }
+
+
+    fseek(fp, header.pixel_offset, SEEKSET); // get to where the pixels are in the header
+    fread(s -> pixels, sizeof(color_t), s->width * s-> height, fp); // going into the memory allocated, 
+    fclose(fp);
+    return s;
+
 }
+
 
 struct sprite* animate_create_circle(size_t radius, color_t c, bool filled) {
     // TODO
@@ -81,15 +147,54 @@ struct sprite* animate_create_rectangle(size_t width, size_t height,
 }
 
 bool animate_destroy_sprite(struct sprite* sprite) {
-    // TODO
-    return 1;
+    if (sprite == NULL){
+        return false; 
+    }
+    sprite->ref_count --;
+    if(sprite->ref_count <= 0){
+        if(sprite->pixels != NULL){
+            free(sprite->pixels);
+        }
+        free(sprite);
+    }
+    return true
 }
 
 struct sprite_placement* animate_place_sprite(struct canvas* canvas,
                                               struct sprite* sprite,
                                               ssize_t x, ssize_t y) {
-    // TODO
-    return NULL;
+    // reserve new memory for the new struct sprite_placement
+    struct sprite_placement* p = malloc(sizeof(struct sprite_placement));
+    if(p == NULL){
+        return NULL;
+    }
+    p->canvas = canvas;// which canvas is it being placed
+    p->sprite = sprite; // which sprite is it wearing
+
+    sprite -> ref_count ++; // to let me know that the sprite is currently being used. cannot delete
+
+    p-> x = x;
+    p -> y = y;
+    p->vx = 0;
+    p-> vy = 0;
+    p-> ax = 0;
+    p-> ay=0;
+
+    p-> next = NULL;
+    p-> prev = canvas -> tail;
+
+    if(canvas-> head == NULL){
+    canvas->head = p;
+    canvas-> tail = p;
+    }
+    else{
+        canvas->tail->next = p;
+        canvas -> tail = p;
+    }
+
+
+    return p;
+
 }
 
 void animate_placement_up(struct sprite_placement* sprite_placement){
@@ -119,7 +224,18 @@ void animate_set_animation_params(struct sprite_placement* sprite_placement,
 }
 
 void animate_destroy_canvas(struct canvas* canvas){
-    // TODO
+    if (canvas == NULL){
+        return;
+    }
+    
+    struct sprite_placement* curr = canvas-> head;
+    while (curr!= NULL){
+        // to save the next actor before we delete the current one
+        struct sprite_placement* next_actor = curr-> next;
+        animate_destroy_placement(curr);
+        curr = next_actor;
+    }
+    free(canvas);
 }
 
 size_t animate_frame_size_bytes(struct canvas* canvas){
@@ -136,4 +252,3 @@ void animate_generate_frame(const struct canvas* canvas, size_t frame,
 void animate_set_animation_function(struct sprite_placement* sprite_placement,
                                     animate_fn, void* priv) {
 }
-
