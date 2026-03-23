@@ -191,6 +191,14 @@ struct sprite* animate_create_rectangle(size_t width, size_t height,
     // for this struct space, we want to store this rectangle in it. first initiliasing all this specifics rectangle height, width, color, if filled and area.
     rectangle -> width = width;
     rectangle -> height = height;
+    rectangle -> ref_count = 0;
+
+    rectangle -> pixels = malloc(width * height * sizeof(color_t));
+        if (rectangle->pixels == NULL){
+            free(rectangle);
+            return NULL;
+        }
+    
 
     // have to paint the edges.
     for(size_t i=0; i< height ; i++){
@@ -211,6 +219,7 @@ struct sprite* animate_create_rectangle(size_t width, size_t height,
     }
     return rectangle;
  }  
+
 
 bool animate_destroy_sprite(struct sprite* sprite) {
     if (sprite == NULL){
