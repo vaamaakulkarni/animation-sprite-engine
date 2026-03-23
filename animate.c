@@ -335,7 +335,7 @@ if (canvas == NULL || buf == NULL) {
 
     // 2. The Paint Bucket: Fill the buffer with the background color
     // NOTE: The brief/test implies background should have Alpha forced to 0xFF
-    color_t bg = canvas->background_color | 0xFF000000;
+    color_t bg = (canvas->background_color & 0x00FFFFFF) | 0xFF000000;
 
     for (size_t i = 0; i < total_pixels; i++) {
         pixel_buf[i] = bg;
