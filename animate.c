@@ -212,7 +212,7 @@ struct sprite* animate_create_rectangle(size_t width, size_t height,
                     rectangle -> pixels[index] = c;
                 }
                 else{
-                    rectangle ->pixels[index] = 0;
+                    rectangle ->pixels[index] = 0x00000000;
                 }
             }
         }
