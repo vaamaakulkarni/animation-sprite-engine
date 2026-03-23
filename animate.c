@@ -247,22 +247,41 @@ struct sprite* animate_create_rectangle(size_t width, size_t height,
    return rectangle;
 } 
 
-
-
-
 bool animate_destroy_sprite(struct sprite* sprite) {
-   if (sprite == NULL){
-       return false;
-   }
-   sprite->ref_count --;
-   if(sprite->ref_count <= 0){
-       if(sprite->pixels != NULL){
-           free(sprite->pixels);
-       }
-       free(sprite);
-   }
-   return true;
+    if (sprite == NULL) {
+        return false;
+    }
+
+    // Only decrement if there is a count to decrement
+    if (sprite->ref_count > 0) {
+        sprite->ref_count--;
+    }
+
+    // Only free when NO ONE is using it anymore
+    if (sprite->ref_count == 0) {
+        if (sprite->pixels != NULL) {
+            free(sprite->pixels);
+        }
+        free(sprite);
+    }
+
+    return true; // Success: either freed or count decreased
 }
+
+
+// bool animate_destroy_sprite(struct sprite* sprite) {
+//    if (sprite == NULL){
+//        return false;
+//    }
+//    sprite->ref_count --;
+//    if(sprite->ref_count <= 0){
+//        if(sprite->pixels != NULL){
+//            free(sprite->pixels);
+//        }
+//        free(sprite);
+//    }
+//    return true;
+// }
 //This is where we are placing a sprite on a canvas. When we call this, return pointer, where we move
 //that specific pointer so its O(1)
 struct sprite_placement* animate_place_sprite(struct canvas* canvas,
@@ -336,12 +355,12 @@ void animate_placement_bottom(struct sprite_placement* sprite_placement){
 void animate_destroy_placement(struct sprite_placement* p) {
     if (!p) return;
     
-    // 1. Decouple from the sprite
+    // 1. Tell the sprite one less placement is using it
     if (p->sprite) {
-        p->sprite->ref_count--;
+        animate_destroy_sprite(p->sprite);
     }
     
-    // 2. Unlink from the linked list (Standard Doubly-Linked List logic)
+    // 2. Unlink from the linked list
     if (p->prev) p->prev->next = p->next;
     if (p->next) p->next->prev = p->prev;
     if (p->canvas->head == p) p->canvas->head = p->next;
