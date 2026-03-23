@@ -1,6 +1,7 @@
 #include "animate.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 
 struct sprite {
     size_t width;
@@ -26,7 +27,7 @@ struct sprite_placement {
 struct canvas {
     size_t width;
     size_t height;
-    color_t background_c;
+    color_t background_color;
 
     struct sprite_placement *head;
     struct sprite_placement *tail;
@@ -76,7 +77,7 @@ struct bitmapv5_header {
 };
 
 
-struct canvas* animate_create_canvas(ssize_t height, ssize_t width,
+struct canvas* animate_create_canvas(size_t height, size_t width,
                                      color_t background_color){
     struct canvas* c = malloc(sizeof(struct canvas)); // 
     if (c == NULL){
@@ -92,7 +93,8 @@ struct canvas* animate_create_canvas(ssize_t height, ssize_t width,
 
     return c;
 }
-
+// we store the sprites in an array, in our memory. But then on the canvas we are using
+//a doubly linked list for insertion and deletion.
 struct sprite* animate_create_sprite(const char* file) {
     FILE *fp = fopen(file,"rb");
     if (fp == NULL){
@@ -127,7 +129,7 @@ struct sprite* animate_create_sprite(const char* file) {
         }
 
 
-    fseek(fp, header.pixel_offset, SEEKSET); // get to where the pixels are in the header
+    fseek(fp, header.pixel_offset, SEEK_SET); // get to where the pixels are in the header
     fread(s -> pixels, sizeof(color_t), s->width * s-> height, fp); // going into the memory allocated, 
     fclose(fp);
     return s;
@@ -157,9 +159,10 @@ bool animate_destroy_sprite(struct sprite* sprite) {
         }
         free(sprite);
     }
-    return true
+    return true;
 }
-
+//This is where we are placing a sprite on a canvas. When we call this, return pointer, where we move
+//that specific pointer so its O(1)
 struct sprite_placement* animate_place_sprite(struct canvas* canvas,
                                               struct sprite* sprite,
                                               ssize_t x, ssize_t y) {
@@ -194,6 +197,7 @@ struct sprite_placement* animate_place_sprite(struct canvas* canvas,
 
 
     return p;
+    free(p);
 
 }
 
@@ -252,3 +256,4 @@ void animate_generate_frame(const struct canvas* canvas, size_t frame,
 void animate_set_animation_function(struct sprite_placement* sprite_placement,
                                     animate_fn, void* priv) {
 }
+
