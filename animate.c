@@ -330,8 +330,24 @@ void animate_placement_bottom(struct sprite_placement* sprite_placement){
 }
 
 
-void animate_destroy_placement(struct sprite_placement* sprite_placement){
-   // TODO
+// void animate_destroy_placement(struct sprite_placement* sprite_placement){
+//    // TODO
+// }
+void animate_destroy_placement(struct sprite_placement* p) {
+    if (!p) return;
+    
+    // 1. Decouple from the sprite
+    if (p->sprite) {
+        p->sprite->ref_count--;
+    }
+    
+    // 2. Unlink from the linked list (Standard Doubly-Linked List logic)
+    if (p->prev) p->prev->next = p->next;
+    if (p->next) p->next->prev = p->prev;
+    if (p->canvas->head == p) p->canvas->head = p->next;
+    if (p->canvas->tail == p) p->canvas->tail = p->prev;
+
+    free(p);
 }
 
 
