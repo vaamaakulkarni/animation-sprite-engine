@@ -367,31 +367,69 @@ if (canvas == NULL) {
    return canvas->width * canvas->height * sizeof(color_t);
 }
 
-
 void animate_generate_frame(const struct canvas* canvas, size_t frame,
                            size_t frame_rate, void* buf) {
-if (canvas == NULL || buf == NULL) {
-       return;
-   }
+   if (canvas == NULL || buf == NULL) return;
 
-
-   // 1. Cast the buffer to our pixel type
    color_t* pixel_buf = (color_t*)buf;
-   size_t total_pixels = canvas->width * canvas->height;
-
-
-   // 2. The Paint Bucket: Fill the buffer with the background color
-   // NOTE: The brief/test implies background should have Alpha forced to 0xFF
    color_t bg = (canvas->background_color & 0x00FFFFFF) | 0xFF000000;
 
-
-   for (size_t i = 0; i < total_pixels; i++) {
+   // 1. Fill background
+   for (size_t i = 0; i < canvas->width * canvas->height; i++) {
        pixel_buf[i] = bg;
    }
 
+   // 2. Draw Sprites
+   struct sprite_placement* curr = canvas->head;
+   while (curr != NULL) {
+       struct sprite* s = curr->sprite;
+       for (size_t row = 0; row < s->height; row++) {
+           for (size_t col = 0; col < s->width; col++) {
+               // Calculate where this sprite pixel lands on the canvas
+               ssize_t canvas_x = curr->x + col;
+               ssize_t canvas_y = curr->y + row;
 
-   // 3. (Later, you will loop through placements here to draw sprites)
+               // Boundary check: Only draw if within canvas limits
+               if (canvas_x >= 0 && canvas_x < (ssize_t)canvas->width &&
+                   canvas_y >= 0 && canvas_y < (ssize_t)canvas->height) {
+                   
+                   color_t pixel = s->pixels[row * s->width + col];
+                   
+                   // Only draw if pixel is not fully transparent (Alpha != 0)
+                   if ((pixel >> 24) != 0) {
+                       pixel_buf[canvas_y * canvas->width + canvas_x] = pixel;
+                   }
+               }
+           }
+       }
+       curr = curr->next;
+   }
 }
+
+// void animate_generate_frame(const struct canvas* canvas, size_t frame,
+//                            size_t frame_rate, void* buf) {
+// if (canvas == NULL || buf == NULL) {
+//        return;
+//    }
+
+
+//    // 1. Cast the buffer to our pixel type
+//    color_t* pixel_buf = (color_t*)buf;
+//    size_t total_pixels = canvas->width * canvas->height;
+
+
+//    // 2. The Paint Bucket: Fill the buffer with the background color
+//    // NOTE: The brief/test implies background should have Alpha forced to 0xFF
+//    color_t bg = (canvas->background_color & 0x00FFFFFF) | 0xFF000000;
+
+
+//    for (size_t i = 0; i < total_pixels; i++) {
+//        pixel_buf[i] = bg;
+//    }
+
+
+//    // 3. (Later, you will loop through placements here to draw sprites)
+// }
 
 
 // Optional extension
