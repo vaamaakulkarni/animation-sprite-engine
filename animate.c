@@ -306,8 +306,12 @@ void animate_destroy_canvas(struct canvas* canvas){
 }
 
 size_t animate_frame_size_bytes(struct canvas* canvas){
-    // TODO
-    return 0;
+if (canvas == NULL) {
+        return 0;
+    }
+    // Width * Height = Total Pixels
+    // Total Pixels * sizeof(color_t) = Total Bytes
+    return canvas->width * canvas->height * sizeof(color_t);
 }
 
 void animate_generate_frame(const struct canvas* canvas, size_t frame,
