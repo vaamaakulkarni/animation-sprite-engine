@@ -90,7 +90,6 @@ struct canvas* animate_create_canvas(size_t height, size_t width,
     c->head = NULL;
     c->tail = NULL;
 
-
     return c;
 }
 // we store the sprites in an array, in our memory. But then on the canvas we are using
@@ -164,7 +163,7 @@ struct sprite* animate_create_circle(size_t radius, color_t c, bool filled) {
         for (size_t row = 0; row < totalWidth; row++){
             int x = row - radius; // subtract from center point, how far are we from center, either left or right
             int y = col - radius; // either top or bottom 
-            if (col*col + row*row <= radius*radius){
+            if (x*x + y*y <= radius*radius){
                 // if true we shade that location in the color
                int index = (col * circle -> width) + row;
                circle -> pixels[index] = c;
@@ -182,9 +181,36 @@ struct sprite* animate_create_circle(size_t radius, color_t c, bool filled) {
 
 struct sprite* animate_create_rectangle(size_t width, size_t height,
                                         color_t c, bool filled){
-    // TODO
-    return NULL;
-}
+    // first need to calculate area
+    size_t area = width * height;
+    // create a struct sprite to store the rectangle "sprite"
+    struct sprite* rectangle = malloc(sizeof(struct sprite));
+    if (rectangle == NULL){
+        return NULL;
+    }
+    // for this struct space, we want to store this rectangle in it. first initiliasing all this specifics rectangle height, width, color, if filled and area.
+    rectangle -> width = width;
+    rectangle -> height = height;
+
+    // have to paint the edges.
+    for(size_t i=0; i< height ; i++){
+        for(size_t j=0; j < width ; j++){
+            size_t index = ( i * width) + j;
+            if( filled == true){
+                rectangle -> pixels[index] = c;
+            }
+            else{
+                if(i == 0 || j == 0 || i == height -1 || j == width -1){
+                    rectangle -> pixels[index] = c;
+                }
+                else{
+                    rectangle ->pixels[index] = 0;
+                }
+            }
+        }
+    }
+    return rectangle;
+ }  
 
 bool animate_destroy_sprite(struct sprite* sprite) {
     if (sprite == NULL){
@@ -235,7 +261,6 @@ struct sprite_placement* animate_place_sprite(struct canvas* canvas,
 
 
     return p;
-    free(p);
 
 }
 
