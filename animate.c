@@ -1,508 +1,402 @@
 #include "animate.h"
 
+
+#include <stdio.h>
 #include <stdlib.h>
 
-/* ── internal structs ──────────────────────────────────────────────────── */
 
 struct sprite {
-    size_t   width;
-    size_t   height;
-    color_t *pixels;
-    size_t   ref_count;
+   size_t width;
+   size_t height;
+   color_t *pixels;
+   size_t ref_count;
 };
+
 
 struct sprite_placement {
-    struct sprite          *sprite;
-    struct canvas          *canvas;
-    struct sprite_placement *next;
-    struct sprite_placement *prev;
-    ssize_t x;
-    ssize_t y;
-    ssize_t vx;
-    ssize_t vy;
-    ssize_t ax;
-    ssize_t ay;
+   struct sprite *sprite;
+   struct canvas *canvas;
+   struct sprite_placement *next;
+   struct sprite_placement *prev;
+   ssize_t x;
+   ssize_t y;
+   ssize_t vx;
+   ssize_t vy;
+   ssize_t ax;
+   ssize_t ay;
+
+
 };
+
 
 struct canvas {
-    size_t   width;
-    size_t   height;
-    color_t  background_color;
-    struct sprite_placement *head;   /* bottom layer */
-    struct sprite_placement *tail;   /* top layer    */
+   size_t width;
+   size_t height;
+   color_t background_color;
+
+
+   struct sprite_placement *head;
+   struct sprite_placement *tail;
 };
 
-/* ── bitmap file headers ───────────────────────────────────────────────── */
 
+
+
+/* This is the header structure that we can expect to find at position 0 in a bitmap file. */
 struct bitmap_header {
-    uint8_t  magic[2];
-    uint32_t size_bytes;
-    uint16_t reserved[2];
-    uint32_t pixel_offset;
+   uint8_t  magic[2];          // Expect {'B', 'M'}
+   uint32_t size_bytes;        // Size of the file in bytes
+   uint16_t reserved[2];
+   uint32_t pixel_offset;      // Starting address of pixel data
+// Don't pad this struct for alignment
 } __attribute__((packed));
 
+
+/*
+* This header immediately follows bitmap_header in the file.
+* You may ignore all fields except bV5Width and bV5Height, unless you'd like to validate
+* the image format
+*/
 struct bitmapv5_header {
-    uint32_t bV5Size;
-    uint32_t bV5Width;
-    uint32_t bV5Height;
-    uint16_t bV5Planes;
-    uint16_t bV5BitCount;
-    uint32_t bV5Compression;
-    uint32_t bV5SizeImage;
-    uint32_t bV5XPelsPerMeter;
-    uint32_t bV5YPelsPerMeter;
-    uint32_t bV5ClrUsed;
-    uint32_t bV5ClrImportant;
-    uint32_t bV5RedMask;
-    uint32_t bV5GreenMask;
-    uint32_t bV5BlueMask;
-    uint32_t bV5AlphaMask;
-    uint32_t bV5CSType;
-    uint8_t  bV5Endpoints[36];
-    uint32_t bV5GammaRed;
-    uint32_t bV5GammaGreen;
-    uint32_t bV5GammaBlue;
-    uint32_t bV5Intent;
-    uint32_t bV5ProfileData;
-    uint32_t bV5ProfileSize;
-    uint32_t bV5Reserved;
+                              // Offset     Size Description
+   uint32_t bV5Size         ; // 0x00          4 Size of this header (124 bytes)
+   uint32_t bV5Width        ; // 0x04          4 Width of the bitmap in pixels
+   uint32_t bV5Height       ; // 0x08          4 Height of the bitmap in pixels
+   uint16_t bV5Planes       ; // 0x0C          2 Number of planes (must be 1)
+   uint16_t bV5BitCount     ; // 0x0E          2 Bits per pixel (e.g., 32)
+   uint32_t bV5Compression  ; // 0x10          4 BI_RGB (0), BI_BITFIELDS (3)
+   uint32_t bV5SizeImage    ; // 0x14          4 Size of image data (0 if uncompressed)
+   uint32_t bV5XPelsPerMeter; // 0x18          4 Horizontal pixels per meter
+   uint32_t bV5YPelsPerMeter; // 0x1C          4 Vertical pixels per meter
+   uint32_t bV5ClrUsed      ; // 0x20          4 Number of color indices used
+   uint32_t bV5ClrImportant ; // 0x24          4 Number of important colors
+   uint32_t bV5RedMask      ; // 0x28          4 Color mask for red component
+   uint32_t bV5GreenMask    ; // 0x2C          4 Color mask for green component
+   uint32_t bV5BlueMask     ; // 0x30          4 Color mask for blue component
+   uint32_t bV5AlphaMask    ; // 0x34          4 Color mask for alpha channel
+   uint32_t bV5CSType       ; // 0x38          4 Color space type (e.g., LCS_CALIBRATED_RGB)
+   uint8_t  bV5Endpoints[36]; // 0x3C-0x5B    36 CIE XYZ color space endpoints
+   uint32_t bV5GammaRed     ; // 0x5C          4 Gamma red component
+   uint32_t bV5GammaGreen   ; // 0x60          4 Gamma green component
+   uint32_t bV5GammaBlue    ; // 0x64          4 Gamma blue component
+   uint32_t bV5Intent       ; // 0x68          4 Rendering intent
+   uint32_t bV5ProfileData  ; // 0x6C          4 Offset to ICC profile data
+   uint32_t bV5ProfileSize  ; // 0x70          4 Size of embedded profile data
+   uint32_t bV5Reserved     ; // 0x74          4 Reserved (must be 0)
 };
 
-/* ═══════════════════════════════════════════════════════════════════════════
- * Canvas
- * ═════════════════════════════════════════════════════════════════════════*/
 
-struct canvas *animate_create_canvas(size_t height, size_t width,
-                                     color_t background_color) {
-    struct canvas *c = malloc(sizeof(struct canvas));
-    if (c == NULL) {
-        return NULL;
-    }
-    c->width            = width;
-    c->height           = height;
-    c->background_color = background_color;
-    c->head             = NULL;
-    c->tail             = NULL;
-    return c;
+
+
+struct canvas* animate_create_canvas(size_t height, size_t width,
+                                    color_t background_color){
+   struct canvas* c = malloc(sizeof(struct canvas)); //
+   if (c == NULL){
+       return NULL;
+   }
+   c->width = width;
+   c->height = height;
+   c->background_color = background_color;
+
+
+   c->head = NULL;
+   c->tail = NULL;
+
+
+   return c;
+}
+// we store the sprites in an array, in our memory. But then on the canvas we are using
+//a doubly linked list for insertion and deletion.
+struct sprite* animate_create_sprite(const char* file) {
+   FILE *fp = fopen(file,"rb");
+   if (fp == NULL){
+       return NULL;;
+   }
+   struct bitmap_header header;
+   struct bitmapv5_header bh5; // contains information about how many pixels wide and pixel tall the image is
+  
+   //to read the first label
+   fread(&header, sizeof(struct bitmap_header), 1, fp);
+   //read the second label
+   fread(&bh5, sizeof(struct bitmapv5_header), 1, fp);
+   // to find where the pixels begin
+   fseek(fp, header.pixel_offset, SEEK_SET);
+
+
+   // create the struct box by itself:
+   struct sprite *s = malloc(sizeof(struct sprite));
+   if (s==NULL){
+       fclose(fp);
+       return NULL;
+   }
+
+
+   // the dimensions extracted
+   s -> width = bh5.bV5Width;
+   s -> height = bh5.bV5Height;
+   s -> ref_count = 0;
+   s -> pixels = malloc((s-> width * s -> height*sizeof(color_t)));
+   if (s-> pixels == NULL){
+       free(s);
+       fclose(fp);
+       return NULL;
+       }
+
+
+
+
+   fseek(fp, header.pixel_offset, SEEK_SET); // get to where the pixels are in the header
+   fread(s -> pixels, sizeof(color_t), s->width * s-> height, fp); // going into the memory allocated,
+   fclose(fp);
+   return s;
+
+
 }
 
-void animate_destroy_canvas(struct canvas *canvas) {
-    if (canvas == NULL) {
-        return;
-    }
-    /* destroy every placement (does NOT free sprites per spec) */
-    struct sprite_placement *curr = canvas->head;
-    while (curr != NULL) {
-        struct sprite_placement *next = curr->next;
-        /* decrement ref count without freeing the sprite */
-        curr->sprite->ref_count--;
-        free(curr);
-        curr = next;
-    }
-    free(canvas);
+
+// So we know that the circle is filled only. we have to malloc size of shape structure, i.e circle.
+struct sprite* animate_create_circle(size_t radius, color_t c, bool filled) {
+
+
+   // have to define the dimesions, the total width and height based on the radius. where we store the circle sprite. So essentially need the diameter
+
+
+   size_t totalWidth = (2*radius) +1 ;
+   size_t totalHeight = (2*radius) +1;
+
+
+
+
+   // create struct sprite to store the circle.
+   struct sprite* circle = malloc(sizeof(struct sprite));
+   if (circle == NULL){
+       return NULL;
+   }
+   // initialise the width, height and colour.
+   circle -> width = totalWidth;
+   circle -> height = totalHeight ;
+   // we have to allocate memory for the pixels that will be filled in
+   circle -> pixels = malloc(totalWidth * totalHeight * sizeof(color_t));
+   if (circle -> pixels == NULL){
+       free (circle);
+       return NULL;
+   }
+   // now I have to color in each pixel using the formula given. first need to check if x is within the circle, then if y is in the circle
+   for (size_t col = 0; col < totalHeight ; col++){
+       for (size_t row = 0; row < totalWidth; row++){
+           int x = row - radius; // subtract from center point, how far are we from center, either left or right
+           int y = col - radius; // either top or bottom
+           if (x*x + y*y <= radius*radius){
+               // if true we shade that location in the color
+              int index = (col * circle -> width) + row;
+              circle -> pixels[index] = c;
+           }
+           else{
+               int index = (col * circle -> width) + row;
+                circle -> pixels[index] = 0;
+           }
+          
+       }
+   }
+   return circle;
+
+
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
- * Sprite creation
- * ═════════════════════════════════════════════════════════════════════════*/
 
-struct sprite *animate_create_sprite(const char *file) {
-    FILE *fp = fopen(file, "rb");
-    if (fp == NULL) {
-        return NULL;
-    }
+struct sprite* animate_create_rectangle(size_t width, size_t height,
+                                       color_t c, bool filled){
+   // first need to calculate area
+   size_t area = width * height;
+   // create a struct sprite to store the rectangle "sprite"
+   struct sprite* rectangle = malloc(sizeof(struct sprite));
+   if (rectangle == NULL){
+       return NULL;
+   }
+   // for this struct space, we want to store this rectangle in it. first initiliasing all this specifics rectangle height, width, color, if filled and area.
+   rectangle -> width = width;
+   rectangle -> height = height;
+   rectangle -> ref_count = 0;
 
-    struct bitmap_header   bh;
-    struct bitmapv5_header b5;
 
-    if (fread(&bh, sizeof(bh), 1, fp) != 1 ||
-        fread(&b5, sizeof(b5), 1, fp) != 1) {
-        fclose(fp);
-        return NULL;
-    }
+   rectangle -> pixels = malloc(width * height * sizeof(color_t));
+       if (rectangle->pixels == NULL){
+           free(rectangle);
+           return NULL;
+       }
+  
 
-    struct sprite *s = malloc(sizeof(struct sprite));
-    if (s == NULL) {
-        fclose(fp);
-        return NULL;
-    }
 
-    s->width     = b5.bV5Width;
-    s->height    = b5.bV5Height;
-    s->ref_count = 0;
-    s->pixels    = malloc(s->width * s->height * sizeof(color_t));
-    if (s->pixels == NULL) {
-        free(s);
-        fclose(fp);
-        return NULL;
-    }
+   // have to paint the edges.
+   for(size_t i=0; i< height ; i++){
+       for(size_t j=0; j < width ; j++){
+           size_t index = ( i * width) + j;
+           if( filled == true){
+               rectangle -> pixels[index] = c;
+           }
+           else{
+               if(i == 0 || j == 0 || i == height -1 || j == width -1){
+                   rectangle -> pixels[index] = c;
+               }
+               else{
+                   rectangle ->pixels[index] = 0x00000000;
+               }
+           }
+       }
+   }
+   return rectangle;
+} 
 
-    /* BMP rows are stored bottom-to-top; read into a temp buffer then flip */
-    color_t *tmp = malloc(s->width * s->height * sizeof(color_t));
-    if (tmp == NULL) {
-        free(s->pixels);
-        free(s);
-        fclose(fp);
-        return NULL;
-    }
 
-    fseek(fp, (long)bh.pixel_offset, SEEK_SET);
-    fread(tmp, sizeof(color_t), s->width * s->height, fp);
-    fclose(fp);
 
-    /* reverse row order: row 0 in our buffer = last row in file */
-    for (size_t row = 0; row < s->height; row++) {
-        size_t src_row = s->height - 1 - row;
-        for (size_t col = 0; col < s->width; col++) {
-            s->pixels[row * s->width + col] = tmp[src_row * s->width + col];
-        }
-    }
-    free(tmp);
-    return s;
+
+bool animate_destroy_sprite(struct sprite* sprite) {
+   if (sprite == NULL){
+       return false;
+   }
+   sprite->ref_count --;
+   if(sprite->ref_count <= 0){
+       if(sprite->pixels != NULL){
+           free(sprite->pixels);
+       }
+       free(sprite);
+   }
+   return true;
+}
+//This is where we are placing a sprite on a canvas. When we call this, return pointer, where we move
+//that specific pointer so its O(1)
+struct sprite_placement* animate_place_sprite(struct canvas* canvas,
+                                             struct sprite* sprite,
+                                             ssize_t x, ssize_t y) {
+   // reserve new memory for the new struct sprite_placement
+   struct sprite_placement* p = malloc(sizeof(struct sprite_placement));
+   if(p == NULL){
+       return NULL;
+   }
+   p->canvas = canvas;// which canvas is it being placed
+   p->sprite = sprite; // which sprite is it wearing
+
+
+   sprite -> ref_count ++; // to let me know that the sprite is currently being used. cannot delete
+
+
+   p-> x = x;
+   p -> y = y;
+   p->vx = 0;
+   p-> vy = 0;
+   p-> ax = 0;
+   p-> ay=0;
+
+
+   p-> next = NULL;
+   p-> prev = canvas -> tail;
+
+
+   if(canvas-> head == NULL){
+   canvas->head = p;
+   canvas-> tail = p;
+   }
+   else{
+       canvas->tail->next = p;
+       canvas -> tail = p;
+   }
+
+
+
+
+   return p;
+
+
 }
 
-struct sprite *animate_create_rectangle(size_t width, size_t height,
-                                        color_t c, bool filled) {
-    struct sprite *s = malloc(sizeof(struct sprite));
-    if (s == NULL) {
-        return NULL;
-    }
-    s->width     = width;
-    s->height    = height;
-    s->ref_count = 0;
-    s->pixels    = malloc(width * height * sizeof(color_t));
-    if (s->pixels == NULL) {
-        free(s);
-        return NULL;
-    }
 
-    for (size_t row = 0; row < height; row++) {
-        for (size_t col = 0; col < width; col++) {
-            size_t idx = row * width + col;
-            if (filled) {
-                s->pixels[idx] = c;
-            } else {
-                /* only paint the border */
-                if (row == 0 || row == height - 1 ||
-                    col == 0 || col == width  - 1) {
-                    s->pixels[idx] = c;
-                } else {
-                    s->pixels[idx] = 0x00000000; /* transparent */
-                }
-            }
-        }
-    }
-    return s;
+void animate_placement_up(struct sprite_placement* sprite_placement){
+   // TODO COMP9017
 }
 
-struct sprite *animate_create_circle(size_t radius, color_t c, bool filled) {
-    (void)filled; /* reserved for future use */
 
-    size_t diameter = 2 * radius + 1;
-
-    struct sprite *s = malloc(sizeof(struct sprite));
-    if (s == NULL) {
-        return NULL;
-    }
-    s->width     = diameter;
-    s->height    = diameter;
-    s->ref_count = 0;
-    s->pixels    = malloc(diameter * diameter * sizeof(color_t));
-    if (s->pixels == NULL) {
-        free(s);
-        return NULL;
-    }
-
-    for (size_t row = 0; row < diameter; row++) {
-        for (size_t col = 0; col < diameter; col++) {
-            int x = (int)col - (int)radius;
-            int y = (int)row - (int)radius;
-            size_t idx = row * diameter + col;
-            if (x * x + y * y <= (int)(radius * radius)) {
-                s->pixels[idx] = c;
-            } else {
-                s->pixels[idx] = 0x00000000;
-            }
-        }
-    }
-    return s;
+void animate_placement_down(struct sprite_placement* sprite_placement){
+   // TODO COMP9017
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
- * Sprite destruction
- * ═════════════════════════════════════════════════════════════════════════*/
 
-bool animate_destroy_sprite(struct sprite *sprite) {
-    if (sprite == NULL) {
-        return false;
-    }
-    /* still referenced by at least one placement */
-    if (sprite->ref_count > 0) {
-        return false;
-    }
-    free(sprite->pixels);
-    free(sprite);
-    return true;
+void animate_placement_top(struct sprite_placement* sprite_placement){
+   // TODO
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
- * Placement – O(1) insert at tail (top layer)
- * ═════════════════════════════════════════════════════════════════════════*/
 
-struct sprite_placement *animate_place_sprite(struct canvas *canvas,
-                                              struct sprite *sprite,
-                                              ssize_t x, ssize_t y) {
-    if (canvas == NULL || sprite == NULL) {
-        return NULL;
-    }
-    struct sprite_placement *p = malloc(sizeof(struct sprite_placement));
-    if (p == NULL) {
-        return NULL;
-    }
-
-    p->canvas = canvas;
-    p->sprite = sprite;
-    p->x  = x;  p->y  = y;
-    p->vx = 0;  p->vy = 0;
-    p->ax = 0;  p->ay = 0;
-    p->next = NULL;
-    p->prev = canvas->tail;
-
-    sprite->ref_count++;
-
-    if (canvas->head == NULL) {
-        canvas->head = p;
-        canvas->tail = p;
-    } else {
-        canvas->tail->next = p;
-        canvas->tail       = p;
-    }
-    return p;
+void animate_placement_bottom(struct sprite_placement* sprite_placement){
+   // TODO
 }
 
-/* ── helper: unlink a placement from its canvas list (does NOT free) ───── */
-static void unlink_placement(struct sprite_placement *p) {
-    struct canvas *c = p->canvas;
 
-    if (p->prev != NULL) {
-        p->prev->next = p->next;
-    } else {
-        c->head = p->next;
-    }
-
-    if (p->next != NULL) {
-        p->next->prev = p->prev;
-    } else {
-        c->tail = p->prev;
-    }
-
-    p->prev = NULL;
-    p->next = NULL;
+void animate_destroy_placement(struct sprite_placement* sprite_placement){
+   // TODO
 }
 
-/* ── helper: insert p immediately after 'after' (NULL → insert at head) ── */
-static void insert_after(struct canvas *c,
-                         struct sprite_placement *after,
-                         struct sprite_placement *p) {
-    if (after == NULL) {
-        /* insert at head */
-        p->prev = NULL;
-        p->next = c->head;
-        if (c->head != NULL) {
-            c->head->prev = p;
-        } else {
-            c->tail = p;
-        }
-        c->head = p;
-    } else {
-        p->prev       = after;
-        p->next       = after->next;
-        after->next   = p;
-        if (p->next != NULL) {
-            p->next->prev = p;
-        } else {
-            c->tail = p;
-        }
-    }
+
+void animate_set_animation_params(struct sprite_placement* sprite_placement,
+                                 ssize_t vx, ssize_t vy,
+                                 ssize_t ax, ssize_t ay){
+   // TODO
 }
 
-/* ── helper: insert p immediately before 'before' (NULL → insert at tail) */
-static void insert_before(struct canvas *c,
-                          struct sprite_placement *before,
-                          struct sprite_placement *p) {
-    if (before == NULL) {
-        /* insert at tail */
-        p->next = NULL;
-        p->prev = c->tail;
-        if (c->tail != NULL) {
-            c->tail->next = p;
-        } else {
-            c->head = p;
-        }
-        c->tail = p;
-    } else {
-        p->next        = before;
-        p->prev        = before->prev;
-        before->prev   = p;
-        if (p->prev != NULL) {
-            p->prev->next = p;
-        } else {
-            c->head = p;
-        }
-    }
+
+void animate_destroy_canvas(struct canvas* canvas){
+   if (canvas == NULL){
+       return;
+   }
+  
+   struct sprite_placement* curr = canvas-> head;
+   while (curr!= NULL){
+       // to save the next actor before we delete the current one
+       struct sprite_placement* next_actor = curr-> next;
+       animate_destroy_placement(curr);
+       curr = next_actor;
+   }
+   free(canvas);
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
- * Layer reordering – all O(1)
- * ═════════════════════════════════════════════════════════════════════════*/
 
-/* Move one step toward the top (tail) */
-void animate_placement_up(struct sprite_placement *p) {
-    if (p == NULL || p->next == NULL) {
-        return; /* already at top */
-    }
-    struct sprite_placement *swap = p->next;
-    unlink_placement(p);
-    insert_after(p->canvas, swap, p);
+size_t animate_frame_size_bytes(struct canvas* canvas){
+if (canvas == NULL) {
+       return 0;
+   }
+   // Width * Height = Total Pixels
+   // Total Pixels * sizeof(color_t) = Total Bytes
+   return canvas->width * canvas->height * sizeof(color_t);
 }
 
-/* Move one step toward the bottom (head) */
-void animate_placement_down(struct sprite_placement *p) {
-    if (p == NULL || p->prev == NULL) {
-        return; /* already at bottom */
-    }
-    struct sprite_placement *swap = p->prev;
-    unlink_placement(p);
-    insert_before(p->canvas, swap, p);
+
+void animate_generate_frame(const struct canvas* canvas, size_t frame,
+                           size_t frame_rate, void* buf) {
+if (canvas == NULL || buf == NULL) {
+       return;
+   }
+
+
+   // 1. Cast the buffer to our pixel type
+   color_t* pixel_buf = (color_t*)buf;
+   size_t total_pixels = canvas->width * canvas->height;
+
+
+   // 2. The Paint Bucket: Fill the buffer with the background color
+   // NOTE: The brief/test implies background should have Alpha forced to 0xFF
+   color_t bg = (canvas->background_color & 0x00FFFFFF) | 0xFF000000;
+
+
+   for (size_t i = 0; i < total_pixels; i++) {
+       pixel_buf[i] = bg;
+   }
+
+
+   // 3. (Later, you will loop through placements here to draw sprites)
 }
 
-/* Move to top layer (tail) – O(1) */
-void animate_placement_top(struct sprite_placement *p) {
-    if (p == NULL || p->canvas->tail == p) {
-        return;
-    }
-    unlink_placement(p);
-    insert_before(p->canvas, NULL, p); /* NULL → insert at tail */
+
+// Optional extension
+void animate_set_animation_function(struct sprite_placement* sprite_placement,
+                                   animate_fn, void* priv) {
 }
 
-/* Move to bottom layer (head) – O(1) */
-void animate_placement_bottom(struct sprite_placement *p) {
-    if (p == NULL || p->canvas->head == p) {
-        return;
-    }
-    unlink_placement(p);
-    insert_after(p->canvas, NULL, p); /* NULL → insert at head */
-}
 
-/* ═══════════════════════════════════════════════════════════════════════════
- * Placement destruction
- * ═════════════════════════════════════════════════════════════════════════*/
-
-void animate_destroy_placement(struct sprite_placement *p) {
-    if (p == NULL) {
-        return;
-    }
-    unlink_placement(p);
-    p->sprite->ref_count--;
-    free(p);
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
- * Animation parameters
- * ═════════════════════════════════════════════════════════════════════════*/
-
-void animate_set_animation_params(struct sprite_placement *p,
-                                  ssize_t vx, ssize_t vy,
-                                  ssize_t ax, ssize_t ay) {
-    if (p == NULL) {
-        return;
-    }
-    p->vx = vx;
-    p->vy = vy;
-    p->ax = ax;
-    p->ay = ay;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
- * Frame generation
- * ═════════════════════════════════════════════════════════════════════════*/
-
-size_t animate_frame_size_bytes(struct canvas *canvas) {
-    if (canvas == NULL) {
-        return 0;
-    }
-    return canvas->width * canvas->height * sizeof(color_t);
-}
-
-void animate_generate_frame(struct canvas *canvas,
-                            size_t frame, size_t frame_rate,
-                            void *buf) {
-    if (canvas == NULL || buf == NULL) {
-        return;
-    }
-
-    color_t *pixels      = (color_t *)buf;
-    size_t   total       = canvas->width * canvas->height;
-
-    /* fill background – alpha always 0xFF in final frame */
-    color_t bg = (canvas->background_color & 0x00FFFFFF) | 0xFF000000;
-    for (size_t i = 0; i < total; i++) {
-        pixels[i] = bg;
-    }
-
-    /* compute time for this frame */
-    float t = (frame_rate > 0)
-              ? (float)frame / (float)frame_rate
-              : 0.0f;
-
-    /* walk placement list from bottom (head) to top (tail) */
-    struct sprite_placement *p = canvas->head;
-    while (p != NULL) {
-        /* physics: p = p0 + v*t + a*t^2/2  (integer arithmetic) */
-        ssize_t draw_x = p->x + p->vx * (ssize_t)frame
-                         + p->ax * (ssize_t)(frame * frame) / 2;
-        ssize_t draw_y = p->y + p->vy * (ssize_t)frame
-                         + p->ay * (ssize_t)(frame * frame) / 2;
-
-        (void)t; /* used if animate_fn extension is ever added */
-
-        /* blit sprite pixels */
-        for (size_t row = 0; row < p->sprite->height; row++) {
-            for (size_t col = 0; col < p->sprite->width; col++) {
-                ssize_t cx = draw_x + (ssize_t)col;
-                ssize_t cy = draw_y + (ssize_t)row;
-
-                /* clip to canvas */
-                if (cx < 0 || cy < 0 ||
-                    (size_t)cx >= canvas->width ||
-                    (size_t)cy >= canvas->height) {
-                    continue;
-                }
-
-                color_t pixel = p->sprite->pixels[row * p->sprite->width + col];
-
-                /* skip fully transparent pixels */
-                if ((pixel & 0xFF000000) == 0) {
-                    continue;
-                }
-
-                /* write to buffer with alpha forced to 0xFF */
-                pixels[(size_t)cy * canvas->width + (size_t)cx] =
-                    (pixel & 0x00FFFFFF) | 0xFF000000;
-            }
-        }
-        p = p->next;
-    }
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
- * Optional extension stub
- * ═════════════════════════════════════════════════════════════════════════*/
-
-void animate_set_animation_funtion(struct sprite_placement *p,
-                                   animate_fn fn, void *priv) {
-    /* optional extension – not required for this release */
-    (void)p;
-    (void)fn;
-    (void)priv;
-}
