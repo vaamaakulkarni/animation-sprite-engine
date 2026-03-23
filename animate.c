@@ -136,10 +136,48 @@ struct sprite* animate_create_sprite(const char* file) {
 
 }
 
-
+// So we know that the circle is filled only. we have to malloc size of shape structure, i.e circle.
 struct sprite* animate_create_circle(size_t radius, color_t c, bool filled) {
-    // TODO
-    return NULL;
+
+    // have to define the dimesions, the total width and height based on the radius. where we store the circle sprite. So essentially need the diameter
+
+    size_t totalWidth = (2*radius) +1 ;
+    size_t totalHeight = (2*radius) +1; 
+
+
+    // create struct sprite to store the circle. 
+    struct sprite* circle = malloc(sizeof(struct sprite));
+    if (circle == NULL){
+        return NULL;
+    }
+    // initialise the width, height and colour. 
+    circle -> width = totalWidth;
+    circle -> height = totalHeight ;
+    // we have to allocate memory for the pixels that will be filled in
+    circle -> pixels = malloc(totalWidth * totalHeight * sizeof(color_t));
+    if (circle -> pixels == NULL){
+        free (circle);
+        return NULL;
+    }
+    // now I have to color in each pixel using the formula given. first need to check if x is within the circle, then if y is in the circle
+    for (size_t col = 0; col < totalHeight ; col++){
+        for (size_t row = 0; row < totalWidth; row++){
+            int x = row - radius; // subtract from center point, how far are we from center, either left or right
+            int y = col - radius; // either top or bottom 
+            if (col*col + row*row <= radius*radius){
+                // if true we shade that location in the color
+               int index = (col * circle -> width) + row;
+               circle -> pixels[index] = c;
+            }
+            else{
+                int index = (col * circle -> width) + row;
+                 circle -> pixels[index] = 0;
+            }
+            
+        }
+    }
+    return circle;
+
 }
 
 struct sprite* animate_create_rectangle(size_t width, size_t height,
