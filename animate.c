@@ -263,68 +263,44 @@ struct sprite_placement* animate_place_sprite(struct canvas* canvas,
     return p;
 
 }
-void animate_placement_up(struct sprite_placement* v) {
-    if (v == NULL || v->next == NULL) return;
+void animate_placement_up(struct sprite_placement* sprite_placement) {
+// if we are raising the sprite one level towards the top layer, we know that the head is at the bottom and the tail is at the top.   
+//this means we are moving the sprite towards the tail.
+// in sprite placement, have x and y coordinates. and also have location in memory. we are swapping the sprite.
+    struct sprite_placement* v = sprite_placement;
 
+    if (sprite_placement == NULL || sprite_placement->next == NULL) {
+        return;
+    }
     struct sprite_placement* before_v = v->prev;
     struct sprite_placement* n = v->next;
     struct sprite_placement* n_next = n->next;
 
-    // Fix previous link
+// if v is NULL so the sprite doesn't exist or if the sprite is already the tail. cannot move "up"
+
+    // Swap v and n FIRST (core structure)
+    v->next = n_next;
+    v->prev = n;
+
+    n->prev = before_v;
+    n->next = v;
+
+// first case: check if before_v exists
     if (before_v != NULL) {
         before_v->next = n;
     } else {
         v->canvas->head = n;
     }
 
-    // Fix next link
+// check if after_n exists or was n the tail, such that v becomes the new tail
     if (n_next != NULL) {
         n_next->prev = v;
     } else {
         v->canvas->tail = v;
     }
-
-    // Swap v and n
-    n->prev = before_v;
-    n->next = v;
-
-    v->prev = n;
-    v->next = n_next;
 }
-// void animate_placement_up(struct sprite_placement* sprite_placement){
-//     // if we are raising the sprite one level towards the top layer, we know that the head is at the bottom and the tail is at the top. 
-//     //this means we are moving the sprite towards the tail.
-//     // in sprite placement, have x and y coordinates. and also have location in memory. we are swapping the sprite.
-//     struct sprite_placement* v = sprite_placement; 
-//     struct sprite_placement* before_v = v -> prev;
-//     struct sprite_placement* n= v-> next; // v's next 
-//     struct sprite_placement* n_next = n-> next; 
-
-//     // if v is NULL so the sprite doesn't exist or if the sprite is already the tail. cannot move "up"
-//     // first case: check if before_v exists
-//     if (before_v != NULL){
-//         before_v -> next = n;
-//     }
-//     else {
-//         // v was head, now n becomes new head
-//         v -> canvas -> head = n;
-//     }
-//     // check if after_n exists or was n the tail, such that v becomes the new tail
-//     if (n_next == NULL){
-//         v -> canvas -> tail = v;
-//     }
-//     else{
-//         v-> next = n_next;
-//     }
-//         n -> prev = before_v;
-//         n-> next = v;
-//         v-> prev = n;
-//         n_next -> prev = v; 
-
-// }
-
 void animate_placement_down(struct sprite_placement* sprite_placement){
-    // TODO COMP9017
+    
 }
 
 void animate_placement_top(struct sprite_placement* sprite_placement){
