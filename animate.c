@@ -264,56 +264,56 @@ struct sprite_placement* animate_place_sprite(struct canvas* canvas,
 
 }
 
-// void animate_placement_up(struct sprite_placement* sprite_placement){
-//     // if we are raising the sprite one level towards the top layer, we know that the head is at the bottom and the tail is at the top. 
-//     //this means we are moving the sprite towards the tail.
-//     // in sprite placement, have x and y coordinates. and also have location in memory. we are swapping the sprite.
+void animate_placement_up(struct sprite_placement* sprite_placement){
+    // if we are raising the sprite one level towards the top layer, we know that the head is at the bottom and the tail is at the top. 
+    //this means we are moving the sprite towards the tail.
+    // in sprite placement, have x and y coordinates. and also have location in memory. we are swapping the sprite.
     
-//     struct sprite_placement* v = malloc(sizeof(struct sprite_placement));
-//     if(v == NULL){
-//         return NULL; 
-//     }
-//     struct sprite_placement* before_v = v -> prev;
-//     struct sprite_placement* n= v-> next; // v's next 
-//     struct sprite_placement* n_next = n-> next; 
+    struct sprite_placement* v = malloc(sizeof(struct sprite_placement));
+    if(v == NULL){
+        return NULL; 
+    }
+    struct sprite_placement* before_v = v -> prev;
+    struct sprite_placement* n= v-> next; // v's next 
+    struct sprite_placement* n_next = n-> next; 
 
-//     // if v is NULL so the sprite doesn't exist or if the sprite is already the tail. cannot move "up"
-//     if (v == NULL || n == NULL){
-//         return NULL;
-//     }
-//     // first case: if only two nodes exist, v and n, we swap the position and head and tail
-//     if (v -> canvas -> head == v || v -> canvas -> tail == n){
-//         v-> next = NULL; // it becomes the tail
-//         v-> prev = n;
-//         n -> prev = NULL ; // n becomes tail 
-//         n -> next = v;
+    // if v is NULL so the sprite doesn't exist or if the sprite is already the tail. cannot move "up"
+    if (v == NULL || n == NULL){
+        return NULL;
+    }
+    // first case: if only two nodes exist, v and n, we swap the position and head and tail
+    if (v -> canvas -> head == v || v -> canvas -> tail == n){
+        v-> next = NULL; // it becomes the tail
+        v-> prev = n;
+        n -> prev = NULL ; // n becomes tail 
+        n -> next = v;
 
-//         // also have to change the head and tail 
-//         v-> canvas -> head = n;
-//         v -> canvas -> tail = v;
-//     }
-//     // second case: v is just a node in the middle of the doubly linked list, such that it has a previous node and next node already.
-//     else{
-//         before_v -> next = n;
-//         n -> prev = before_v;
-//         n-> next = v;
-//         v-> prev = n;
-//         v-> next = n_next; 
-//         n_next -> prev = v; 
-//     }
-//     // another case if n is tail such that v becomes tail only. 
-//     // can we just change tail to be v. have to change tail to be v and change v->next == NULL
-//     if (v -> canvas -> tail == n){
-//         before_v -> next = n;
-//         n -> prev = before_v;
-//         n-> next = v;
-//         v-> prev = n;
-//         v-> next = NULL; 
-//         v -> canvas -> tail == v;
+        // also have to change the head and tail 
+        v-> canvas -> head = n;
+        v -> canvas -> tail = v;
+    }
+     // another case if n is tail such that v becomes tail only. 
+    // can we just change tail to be v. have to change tail to be v and change v->next == NULL
+    if (v -> canvas -> tail == n){
+        before_v -> next = n;
+        n -> prev = before_v;
+        n-> next = v;
+        v-> prev = n;
+        v-> next = NULL; 
+        v -> canvas -> tail == v;
          
-//     }
+    }
+    // second case: v is just a node in the middle of the doubly linked list, such that it has a previous node and next node already.
+    else{
+        before_v -> next = n;
+        n -> prev = before_v;
+        n-> next = v;
+        v-> prev = n;
+        v-> next = n_next; 
+        n_next -> prev = v; 
+    }
 
-// }
+}
 
 void animate_placement_down(struct sprite_placement* sprite_placement){
     // TODO COMP9017
