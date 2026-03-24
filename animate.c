@@ -268,11 +268,7 @@ void animate_placement_up(struct sprite_placement* sprite_placement){
     // if we are raising the sprite one level towards the top layer, we know that the head is at the bottom and the tail is at the top. 
     //this means we are moving the sprite towards the tail.
     // in sprite placement, have x and y coordinates. and also have location in memory. we are swapping the sprite.
-    
-    struct sprite_placement* v = malloc(sizeof(struct sprite_placement));
-    if(v == NULL){
-        return NULL; 
-    }
+    struct sprite_placement* v = sprite_placement; 
     struct sprite_placement* before_v = v -> prev;
     struct sprite_placement* n= v-> next; // v's next 
     struct sprite_placement* n_next = n-> next; 
