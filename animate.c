@@ -263,43 +263,73 @@ struct sprite_placement* animate_place_sprite(struct canvas* canvas,
     return p;
 
 }
-void animate_placement_up(struct sprite_placement* sprite_placement) {
-// if we are raising the sprite one level towards the top layer, we know that the head is at the bottom and the tail is at the top.   
-//this means we are moving the sprite towards the tail.
-// in sprite placement, have x and y coordinates. and also have location in memory. we are swapping the sprite.
-    struct sprite_placement* v = sprite_placement;
+void animate_placement_up(struct sprite_placement* sprite_placement){
+    // if we are raising the sprite one level towards the top layer, we know that the head is at the bottom and the tail is at the top. 
+    //this means we are moving the sprite towards the tail.
+    // in sprite placement, have x and y coordinates. and also have location in memory. we are swapping the sprite.
 
+    // if v is NULL so the sprite doesn't exist or if the sprite is already the tail. cannot move "up"
     if (sprite_placement == NULL || sprite_placement->next == NULL) {
         return;
     }
+
+    struct sprite_placement* v = sprite_placement; 
     struct sprite_placement* before_v = v->prev;
-    struct sprite_placement* n = v->next;
-    struct sprite_placement* n_next = n->next;
+    struct sprite_placement* n = v->next; // v's next 
+    struct sprite_placement* n_next = n->next; 
 
-// if v is NULL so the sprite doesn't exist or if the sprite is already the tail. cannot move "up"
-
-    // Swap v and n FIRST (core structure)
-    v->next = n_next;
-    v->prev = n;
-
-    n->prev = before_v;
-    n->next = v;
-
-// first case: check if before_v exists
-    if (before_v != NULL) {
+    // first case: check if before_v exists
+    if (before_v != NULL){
         before_v->next = n;
-    } else {
+    }
+    else {
+        // v was head, now n becomes new head
         v->canvas->head = n;
     }
 
-// check if after_n exists or was n the tail, such that v becomes the new tail
-    if (n_next != NULL) {
-        n_next->prev = v;
-    } else {
+    // check if after_n exists or was n the tail, such that v becomes the new tail
+    if (n_next == NULL){
         v->canvas->tail = v;
+    }
+    v->next = n_next;
+
+    n->prev = before_v;
+    n->next = v;
+    v->prev = n;
+
+    if (n_next != NULL) {
+        n_next->prev = v; 
     }
 }
 void animate_placement_down(struct sprite_placement* sprite_placement){
+    if (sprite_placement == NULL || sprite_placement -> next == NULL){
+        return; 
+    }
+    struct sprite_placement* d = sprite_placement;
+    struct sprite_placement* before_d = d-> prev;
+    struct sprite_placement* n = d-> next;
+
+    // checks if before_d exists, if not that means d is already head, else d becomes new head
+    if(before_d != NULL){
+        before_d -> prev = d;
+    }
+    else{
+        // dont know why are we doing this
+        d -> canvas -> tail = d;
+    }
+    // checks if the node before_d exists, if not means before_d was head, now d is head
+    if(before_d -> prev == NULL){
+        d -> canvas -> head = d;
+    }
+
+    if(before_d != NULL){
+        before_d -> prev = d;
+    }
+    before_d -> next = n;
+    n-> prev = before_d;
+    d -> prev = before_d -> prev;
+    before_d -> prev = d;
+
     
 }
 
