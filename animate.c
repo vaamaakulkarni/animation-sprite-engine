@@ -490,7 +490,7 @@ size_t animate_frame_size_bytes(struct canvas* canvas){
     if (canvas == NULL){
         return 0;
     }
-    int bbp = 4;
+    size_t bbp = sizeof(color_t);
 
     return (canvas -> width) * (canvas ->height) *bbp;
 
