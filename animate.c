@@ -302,41 +302,78 @@ void animate_placement_up(struct sprite_placement* sprite_placement){
     }
 }
 void animate_placement_down(struct sprite_placement* sprite_placement){
-    if (sprite_placement == NULL || sprite_placement -> next == NULL){
+    if (sprite_placement == NULL || sprite_placement -> prev == NULL){
         return; 
     }
     struct sprite_placement* d = sprite_placement;
     struct sprite_placement* before_d = d-> prev;
-    struct sprite_placement* n = d-> next;
+    // node before before_d
+    struct sprite_placement* a = before_d -> prev;
+    // node after d
+    struct sprite_placement * c = d->next;
 
     // checks if before_d exists, if not that means d is already head, else d becomes new head
     if(before_d != NULL){
-        before_d -> prev = d;
+        before_d -> next = d;
     }
     else{
         // dont know why are we doing this
-        d -> canvas -> tail = d;
+        before_d -> canvas -> tail = d;
     }
-    // checks if the node before_d exists, if not means before_d was head, now d is head
-    if(before_d -> prev == NULL){
+    if(a != NULL){
+        a -> next = d ;
+    }
+    else{
         d -> canvas -> head = d;
     }
 
-    if(before_d != NULL){
-        before_d -> prev = d;
-    }
-    before_d -> next = n;
-    n-> prev = before_d;
-    d -> prev = before_d -> prev;
-    before_d -> prev = d;
 
+    if(c != NULL){
+        c -> prev= before_d;
+    }
+    else{
+        d -> canvas -> tail = before_d;
+    }
+    d -> prev = a;
+    d-> next = before_d;
+    before_d -> next = c;
     
 }
 
 void animate_placement_top(struct sprite_placement* sprite_placement){
-    // TODO
-}
+    // this deals if if we are moving a position in memory that doesn't contain anything or that the tail is empty, such that the sprite is already the tail
+    if (sprite_placement == NULL || sprite_placement -> next == NULL || sprite_placement -> canvas == NULL){
+        return; // void
+    }
+    // initalise the variables
+    struct sprite_placement * toMove = sprite_placement;
+    // q's previous node
+    struct sprite_placement* beforeNode = toMove-> prev;
+    //q's next node
+    struct sprite_placement * afterNode = toMove-> next;
+    // tail node
+    struct sprite_placement* oldTail = toMove -> canvas -> tail;
 
+    // we check if beforeNode is null or not, if not we know the node toMove is somewhere in the middle
+    if(beforeNode != NULL){
+        beforeNode -> next = afterNode;
+        afterNode -> prev= beforeNode;
+    }
+    else{
+        // otherwise toMove is the head
+        toMove -> canvas -> head = afterNode;
+        if (afterNode != NULL){
+            afterNode -> prev = NULL; // it is the head
+        }
+    }
+    // to reduce the same code being showed twice, put it outside the loop.
+     oldTail -> next = toMove;
+     toMove -> prev = oldTail;
+     toMove -> next = NULL;
+     toMove-> canvas -> tail = toMove;
+
+
+}
 void animate_placement_bottom(struct sprite_placement* sprite_placement){
     // TODO
 }
