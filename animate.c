@@ -186,6 +186,7 @@ struct sprite* animate_create_rectangle(size_t width, size_t height,
     // create a struct sprite to store the rectangle "sprite"
     struct sprite* rectangle = malloc(sizeof(struct sprite));
     if (rectangle == NULL){
+        free(rectangle);
         return NULL;
     }
     // for this struct space, we want to store this rectangle in it. first initiliasing all this specifics rectangle height, width, color, if filled and area.
