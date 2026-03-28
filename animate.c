@@ -488,11 +488,9 @@ void animate_destroy_canvas(struct canvas* canvas){
 
 size_t animate_frame_size_bytes(struct canvas* canvas){
     if (canvas == NULL){
-        return;
+        return 0;
     }
-    struct canvas* width = width;
-    struct canvas* height = height;
-    size_t bbp = 4;
+    int bbp = 4;
 
     return (canvas -> width) * (canvas ->height) *bbp;
 
