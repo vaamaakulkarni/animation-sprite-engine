@@ -515,24 +515,20 @@ size_t animate_frame_size_bytes(struct canvas* canvas){
 // }
 void animate_generate_frame(const struct canvas* canvas, size_t frame,
                             size_t frame_rate, void* buf) {
-    // 1. Safety check
-    if (canvas == NULL || buf == NULL) {
-        return;
-    }
+    if (canvas == NULL || buf == NULL) return;
 
-    // 2. Treat the user-provided buffer as a linear array of colors
     color_t* frame_pixels = (color_t*)buf;
     size_t total_pixels = canvas->width * canvas->height;
 
-    // 3. Phase 1: Fill the entire buffer with the background color
+    // FIX: Force the background color to be fully opaque (Alpha = 0xFF)
+    // We use bitwise OR with 0xFF000000 to set the top 8 bits to 1s.
+    color_t opaque_bg = canvas->background_color | 0xFF000000;
+
     for (size_t i = 0; i < total_pixels; i++) {
-        frame_pixels[i] = canvas->background_color;
+        frame_pixels[i] = opaque_bg;
     }
 
-    // 4. Phase 2: Iterate through the doubly linked list from Head to Tail
-    // Head is the bottom layer, Tail is the top layer.
     struct sprite_placement* current = canvas->head;
-    
     while (current != NULL) {
         struct sprite* s = current->sprite;
         if (s == NULL || s->pixels == NULL) {
@@ -540,35 +536,26 @@ void animate_generate_frame(const struct canvas* canvas, size_t frame,
             continue;
         }
 
-        // 5. Nested loops to iterate through the sprite's local pixels
         for (size_t ly = 0; ly < s->height; ly++) {
             for (size_t lx = 0; lx < s->width; lx++) {
-                
-                // Calculate Global Canvas Coordinates
-                // Use ssize_t to handle sprites partially off-screen
                 ssize_t gx = current->x + (ssize_t)lx;
                 ssize_t gy = current->y + (ssize_t)ly;
 
-                // 6. Boundary Check (Clipping)
-                // Ensure we don't write outside the allocated buffer
                 if (gx >= 0 && gx < (ssize_t)canvas->width && 
                     gy >= 0 && gy < (ssize_t)canvas->height) {
                     
-                    // Get the color of the current sprite pixel
                     size_t sprite_idx = ly * s->width + lx;
                     color_t pixel_color = s->pixels[sprite_idx];
 
-                    // 7. Alpha Check (Transparency)
-                    // Assuming Alpha is the most significant byte (0xAARRGGBB)
-                    // If Alpha is 0, we do nothing (skip).
+                    // Alpha check remains: if sprite pixel is not transparent, 
+                    // draw it, but also ensure IT is opaque when placed.
                     if ((pixel_color >> 24) != 0) {
                         size_t canvas_idx = (size_t)gy * canvas->width + (size_t)gx;
-                        frame_pixels[canvas_idx] = pixel_color;
+                        frame_pixels[canvas_idx] = pixel_color | 0xFF000000;
                     }
                 }
             }
         }
-        // Move to the next sprite placement in the list
         current = current->next;
     }
 }
