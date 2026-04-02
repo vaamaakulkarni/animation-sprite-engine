@@ -516,7 +516,7 @@ void animate_destroy_placement(struct sprite_placement* sprite_placement){
     }
     // to free node_d
     if (s!= NULL){
-    animate_destroy_sprite(s);
+    s-> ref_count--;
     }
     free(node_d);
     node_d = NULL;
