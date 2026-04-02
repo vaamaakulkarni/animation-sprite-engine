@@ -513,60 +513,66 @@ size_t animate_frame_size_bytes(struct canvas* canvas){
 //     // making sure not to override memory by only using allocated space 
     
 // }
-void animate_generate_frame(const struct canvas* canvas, size_t frame, 
+void animate_generate_frame(const struct canvas* canvas, size_t frame,
                             size_t frame_rate, void* buf) {
-    // 1. Safety Guard: Don't touch memory if pointers are invalid
+    // 1. Safety check
     if (canvas == NULL || buf == NULL) {
         return;
     }
 
-    // 2. Setup: Treat the "bucket" as an array of colors
+    // 2. Treat the user-provided buffer as a linear array of colors
     color_t* frame_pixels = (color_t*)buf;
-    size_t total_pixels = (size_t)canvas->width * canvas->height;
+    size_t total_pixels = canvas->width * canvas->height;
 
-    // 3. Phase 1: The "Clean Slate"
-    // We fill every single pixel with the background_color first
+    // 3. Phase 1: Fill the entire buffer with the background color
     for (size_t i = 0; i < total_pixels; i++) {
         frame_pixels[i] = canvas->background_color;
     }
 
-    // 4. Phase 2: The "Z-Order" Walk
-    // Start at the head and walk toward the tail so newer sprites are on top
-    struct sprite_placement* current = canvas->placements;
+    // 4. Phase 2: Iterate through the doubly linked list from Head to Tail
+    // Head is the bottom layer, Tail is the top layer.
+    struct sprite_placement* current = canvas->head;
+    
     while (current != NULL) {
         struct sprite* s = current->sprite;
-        
-        // Loop through the sprite's internal local grid (lx, ly)
-        for (int ly = 0; ly < (int)s->height; ly++) {
-            for (int lx = 0; lx < (int)s->width; lx++) {
-                
-                // Convert to Global Canvas coordinates
-                int gx = current->x + lx;
-                int gy = current->y + ly;
+        if (s == NULL || s->pixels == NULL) {
+            current = current->next;
+            continue;
+        }
 
-                // 5. Phase 3: The "Boundary Check"
-                // Only draw if the pixel actually lands on the canvas
-                if (gx >= 0 && gx < (int)canvas->width && 
-                    gy >= 0 && gy < (int)canvas->height) {
+        // 5. Nested loops to iterate through the sprite's local pixels
+        for (size_t ly = 0; ly < s->height; ly++) {
+            for (size_t lx = 0; lx < s->width; lx++) {
+                
+                // Calculate Global Canvas Coordinates
+                // Use ssize_t to handle sprites partially off-screen
+                ssize_t gx = current->x + (ssize_t)lx;
+                ssize_t gy = current->y + (ssize_t)ly;
+
+                // 6. Boundary Check (Clipping)
+                // Ensure we don't write outside the allocated buffer
+                if (gx >= 0 && gx < (ssize_t)canvas->width && 
+                    gy >= 0 && gy < (ssize_t)canvas->height) {
                     
-                    // Identify which color we are looking at in the sprite
-                    size_t sprite_idx = (size_t)ly * s->width + lx;
+                    // Get the color of the current sprite pixel
+                    size_t sprite_idx = ly * s->width + lx;
                     color_t pixel_color = s->pixels[sprite_idx];
 
-                    // 6. Phase 4: The "Alpha Check"
-                    // Only overwrite the background if this pixel isn't transparent
-                    // If color_t is a struct with an .alpha field:
-                    if (pixel_color.alpha != 0) {
-                        size_t canvas_idx = (size_t)gy * canvas->width + gx;
+                    // 7. Alpha Check (Transparency)
+                    // Assuming Alpha is the most significant byte (0xAARRGGBB)
+                    // If Alpha is 0, we do nothing (skip).
+                    if ((pixel_color >> 24) != 0) {
+                        size_t canvas_idx = (size_t)gy * canvas->width + (size_t)gx;
                         frame_pixels[canvas_idx] = pixel_color;
                     }
                 }
             }
         }
-        // Advance to the next sprite in the linked list
+        // Move to the next sprite placement in the list
         current = current->next;
     }
 }
+
 
 // Optional extension
 void animate_set_animation_function(struct sprite_placement* sprite_placement,
