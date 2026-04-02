@@ -253,19 +253,42 @@ struct sprite* animate_create_rectangle(size_t width, size_t height,
 //     return rectangle;
 //  }  
 
+// bool animate_destroy_sprite(struct sprite* sprite) {
+//     if (sprite == NULL){
+//         return false; 
+//     }
+//     sprite->ref_count --;
+//     if(sprite->ref_count <= 0){
+//         if(sprite->pixels != NULL){
+//             free(sprite->pixels);
+//         }
+//         free(sprite);
+//     }
+//     return true;
+// }
+
 bool animate_destroy_sprite(struct sprite* sprite) {
-    if (sprite == NULL){
+    if (sprite == NULL) {
         return false; 
     }
-    sprite->ref_count --;
-    if(sprite->ref_count <= 0){
-        if(sprite->pixels != NULL){
+
+    // Only decrement if there are actually references to remove
+    if (sprite->ref_count > 0) {
+        sprite->ref_count--;
+    }
+
+    // Only free the memory if NO ONE else is using this sprite anymore
+    if (sprite->ref_count == 0) {
+        if (sprite->pixels != NULL) {
             free(sprite->pixels);
         }
         free(sprite);
     }
+
     return true;
 }
+
+
 //This is where we are placing a sprite on a canvas. When we call this, return pointer, where we move
 //that specific pointer so its O(1)
 struct sprite_placement* animate_place_sprite(struct canvas* canvas,
@@ -493,7 +516,7 @@ void animate_destroy_placement(struct sprite_placement* sprite_placement){
     }
     // to free node_d
     if (s!= NULL){
-    s-> ref_count--;
+    animate_destroy_sprite(s);
     }
     free(node_d);
     node_d = NULL;
