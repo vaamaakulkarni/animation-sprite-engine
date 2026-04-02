@@ -515,41 +515,47 @@ size_t animate_frame_size_bytes(struct canvas* canvas){
 // }
 void animate_generate_frame(const struct canvas* canvas, size_t frame, 
                             size_t frame_rate, void* buf) {
+    // 1. Safety Guard: Don't touch memory if pointers are invalid
     if (canvas == NULL || buf == NULL) {
         return;
     }
 
-    // 1. Treat the raw buffer as an array of colors
+    // 2. Setup: Treat the "bucket" as an array of colors
     color_t* frame_pixels = (color_t*)buf;
     size_t total_pixels = (size_t)canvas->width * canvas->height;
 
-    // 2. Fill the background (The "Clean Slate" Phase)
+    // 3. Phase 1: The "Clean Slate"
+    // We fill every single pixel with the background_color first
     for (size_t i = 0; i < total_pixels; i++) {
-        frame_pixels[i] = canvas->background_colour;
+        frame_pixels[i] = canvas->background_color;
     }
 
-    // 3. Walk the linked list from Head to Tail (The "Layering" Phase)
+    // 4. Phase 2: The "Z-Order" Walk
+    // Start at the head and walk toward the tail so newer sprites are on top
     struct sprite_placement* current = canvas->placements;
     while (current != NULL) {
         struct sprite* s = current->sprite;
         
-        // 4. Nested loops to "stamp" the sprite's pixels
+        // Loop through the sprite's internal local grid (lx, ly)
         for (int ly = 0; ly < (int)s->height; ly++) {
             for (int lx = 0; lx < (int)s->width; lx++) {
                 
-                // Calculate Global Coordinates
+                // Convert to Global Canvas coordinates
                 int gx = current->x + lx;
                 int gy = current->y + ly;
 
-                // 5. The "Safety" Check (Clipping)
+                // 5. Phase 3: The "Boundary Check"
+                // Only draw if the pixel actually lands on the canvas
                 if (gx >= 0 && gx < (int)canvas->width && 
                     gy >= 0 && gy < (int)canvas->height) {
                     
-                    // 6. The Alpha Check
+                    // Identify which color we are looking at in the sprite
                     size_t sprite_idx = (size_t)ly * s->width + lx;
                     color_t pixel_color = s->pixels[sprite_idx];
 
-                    // Only write if Alpha is non-zero
+                    // 6. Phase 4: The "Alpha Check"
+                    // Only overwrite the background if this pixel isn't transparent
+                    // If color_t is a struct with an .alpha field:
                     if (pixel_color.alpha != 0) {
                         size_t canvas_idx = (size_t)gy * canvas->width + gx;
                         frame_pixels[canvas_idx] = pixel_color;
@@ -557,7 +563,7 @@ void animate_generate_frame(const struct canvas* canvas, size_t frame,
                 }
             }
         }
-        // Move to the next sprite in the list
+        // Advance to the next sprite in the linked list
         current = current->next;
     }
 }
