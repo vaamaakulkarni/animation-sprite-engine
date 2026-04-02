@@ -178,7 +178,6 @@ struct sprite* animate_create_circle(size_t radius, color_t c, bool filled) {
     return circle;
 
 }
-
 struct sprite* animate_create_rectangle(size_t width, size_t height,
                                         color_t c, bool filled){
     // first need to calculate area
@@ -188,9 +187,18 @@ struct sprite* animate_create_rectangle(size_t width, size_t height,
     if (rectangle == NULL){
         return NULL;
     }
+    
+    // Allocate memory for the actual pixels
+    rectangle->pixels = malloc(area * sizeof(color_t));
+    if (rectangle->pixels == NULL) {
+        free(rectangle);
+        return NULL;
+    }
+
     // for this struct space, we want to store this rectangle in it. first initiliasing all this specifics rectangle height, width, color, if filled and area.
     rectangle -> width = width;
     rectangle -> height = height;
+    rectangle -> ref_count = 0;
 
     // have to paint the edges.
     for(size_t i=0; i< height ; i++){
@@ -210,7 +218,40 @@ struct sprite* animate_create_rectangle(size_t width, size_t height,
         }
     }
     return rectangle;
- }  
+ }
+
+// struct sprite* animate_create_rectangle(size_t width, size_t height,
+//                                         color_t c, bool filled){
+//     // first need to calculate area
+//     size_t area = width * height;
+//     // create a struct sprite to store the rectangle "sprite"
+//     struct sprite* rectangle = malloc(sizeof(struct sprite));
+//     if (rectangle == NULL){
+//         return NULL;
+//     }
+//     // for this struct space, we want to store this rectangle in it. first initiliasing all this specifics rectangle height, width, color, if filled and area.
+//     rectangle -> width = width;
+//     rectangle -> height = height;
+
+//     // have to paint the edges.
+//     for(size_t i=0; i< height ; i++){
+//         for(size_t j=0; j < width ; j++){
+//             size_t index = ( i * width) + j;
+//             if( filled == true){
+//                 rectangle -> pixels[index] = c;
+//             }
+//             else{
+//                 if(i == 0 || j == 0 || i == height -1 || j == width -1){
+//                     rectangle -> pixels[index] = c;
+//                 }
+//                 else{
+//                     rectangle ->pixels[index] = 0;
+//                 }
+//             }
+//         }
+//     }
+//     return rectangle;
+//  }  
 
 bool animate_destroy_sprite(struct sprite* sprite) {
     if (sprite == NULL){
