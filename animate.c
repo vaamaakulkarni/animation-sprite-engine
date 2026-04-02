@@ -579,13 +579,12 @@ size_t animate_frame_size_bytes(struct canvas* canvas){
 // }
 void animate_generate_frame(const struct canvas* canvas, size_t frame,
                             size_t frame_rate, void* buf) {
-    if (canvas == NULL || buf == NULL) return;
+    if (canvas == NULL || buf == NULL) {
+        return;
+    }
 
     color_t* frame_pixels = (color_t*)buf;
     size_t total_pixels = canvas->width * canvas->height;
-
-    // FIX: Force the background color to be fully opaque (Alpha = 0xFF)
-    // We use bitwise OR with 0xFF000000 to set the top 8 bits to 1s.
     color_t opaque_bg = canvas->background_color | 0xFF000000;
 
     for (size_t i = 0; i < total_pixels; i++) {
@@ -595,27 +594,23 @@ void animate_generate_frame(const struct canvas* canvas, size_t frame,
     struct sprite_placement* current = canvas->head;
     while (current != NULL) {
         struct sprite* s = current->sprite;
-        if (s == NULL || s->pixels == NULL) {
-            current = current->next;
-            continue;
-        }
 
-        for (size_t ly = 0; ly < s->height; ly++) {
-            for (size_t lx = 0; lx < s->width; lx++) {
-                ssize_t gx = current->x + (ssize_t)lx;
-                ssize_t gy = current->y + (ssize_t)ly;
+        if (s != NULL && s->pixels != NULL) {
+            for (size_t ly = 0; ly < s->height; ly++) {
+                for (size_t lx = 0; lx < s->width; lx++) {
+                    ssize_t gx = current->x + (ssize_t)lx;
+                    ssize_t gy = current->y + (ssize_t)ly;
 
-                if (gx >= 0 && gx < (ssize_t)canvas->width && 
-                    gy >= 0 && gy < (ssize_t)canvas->height) {
-                    
-                    size_t sprite_idx = ly * s->width + lx;
-                    color_t pixel_color = s->pixels[sprite_idx];
+                    if (gx >= 0 && gx < (ssize_t)canvas->width && 
+                        gy >= 0 && gy < (ssize_t)canvas->height) {
+                        
+                        size_t sprite_idx = ly * s->width + lx;
+                        color_t pixel_color = s->pixels[sprite_idx];
 
-                    // Alpha check remains: if sprite pixel is not transparent, 
-                    // draw it, but also ensure IT is opaque when placed.
-                    if ((pixel_color >> 24) != 0) {
-                        size_t canvas_idx = (size_t)gy * canvas->width + (size_t)gx;
-                        frame_pixels[canvas_idx] = pixel_color | 0xFF000000;
+                        if ((pixel_color >> 24) != 0) {
+                            size_t canvas_idx = (size_t)gy * canvas->width + (size_t)gx;
+                            frame_pixels[canvas_idx] = pixel_color | 0xFF000000;
+                        }
                     }
                 }
             }
