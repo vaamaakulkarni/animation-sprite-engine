@@ -186,7 +186,6 @@ struct sprite* animate_create_rectangle(size_t width, size_t height,
     // create a struct sprite to store the rectangle "sprite"
     struct sprite* rectangle = malloc(sizeof(struct sprite));
     if (rectangle == NULL){
-        free(rectangle);
         return NULL;
     }
     // for this struct space, we want to store this rectangle in it. first initiliasing all this specifics rectangle height, width, color, if filled and area.
@@ -497,9 +496,70 @@ size_t animate_frame_size_bytes(struct canvas* canvas){
 
 }
 
-void animate_generate_frame(const struct canvas* canvas, size_t frame,
+// void animate_generate_frame(const struct canvas* canvas, size_t frame,
+//                             size_t frame_rate, void* buf) {
+//     // buff is an array of colours
+//     color_t* frame_pixels = (color_t*)buf;
+//     // the entire frame is filled with backgorund. 
+//     for(i = 0; i< )
+
+    
+
+//     // steps to create this function 
+//     // create a solid background colour for this frame
+//     // loop through the doubly linked list
+//     // check if alpha == 0 if the pixel colour should be changed
+//     // to place the sprite on the canvas, have to calculate 
+//     // making sure not to override memory by only using allocated space 
+    
+// }
+void animate_generate_frame(const struct canvas* canvas, size_t frame, 
                             size_t frame_rate, void* buf) {
-    // TODO
+    if (canvas == NULL || buf == NULL) {
+        return;
+    }
+
+    // 1. Treat the raw buffer as an array of colors
+    color_t* frame_pixels = (color_t*)buf;
+    size_t total_pixels = (size_t)canvas->width * canvas->height;
+
+    // 2. Fill the background (The "Clean Slate" Phase)
+    for (size_t i = 0; i < total_pixels; i++) {
+        frame_pixels[i] = canvas->background_colour;
+    }
+
+    // 3. Walk the linked list from Head to Tail (The "Layering" Phase)
+    struct sprite_placement* current = canvas->placements;
+    while (current != NULL) {
+        struct sprite* s = current->sprite;
+        
+        // 4. Nested loops to "stamp" the sprite's pixels
+        for (int ly = 0; ly < (int)s->height; ly++) {
+            for (int lx = 0; lx < (int)s->width; lx++) {
+                
+                // Calculate Global Coordinates
+                int gx = current->x + lx;
+                int gy = current->y + ly;
+
+                // 5. The "Safety" Check (Clipping)
+                if (gx >= 0 && gx < (int)canvas->width && 
+                    gy >= 0 && gy < (int)canvas->height) {
+                    
+                    // 6. The Alpha Check
+                    size_t sprite_idx = (size_t)ly * s->width + lx;
+                    color_t pixel_color = s->pixels[sprite_idx];
+
+                    // Only write if Alpha is non-zero
+                    if (pixel_color.alpha != 0) {
+                        size_t canvas_idx = (size_t)gy * canvas->width + gx;
+                        frame_pixels[canvas_idx] = pixel_color;
+                    }
+                }
+            }
+        }
+        // Move to the next sprite in the list
+        current = current->next;
+    }
 }
 
 // Optional extension
