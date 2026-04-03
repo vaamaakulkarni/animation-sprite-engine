@@ -311,6 +311,7 @@ bool animate_destroy_sprite(struct sprite* sprite) {
    if (sprite->ref_count == 0) {
        if (sprite->pixels != NULL) {
            free(sprite->pixels);
+           sprite -> pixels = NULL;
        }
        free(sprite);
    }
@@ -576,7 +577,7 @@ void animate_destroy_placement(struct sprite_placement* sprite_placement){
    }
    // to free node_d
    if (s!= NULL){
-   animate_destroy_sprite(s);
+   animate_destroy_sprite(s); // calling the function to destroy the node
    }
    free(node_d);
    node_d = NULL;
