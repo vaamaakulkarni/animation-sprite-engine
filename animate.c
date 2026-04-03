@@ -303,25 +303,23 @@ struct sprite* animate_create_rectangle(size_t width, size_t height,
 
 bool animate_destroy_sprite(struct sprite* sprite) {
     if (sprite == NULL) {
-        return 1; // Return an error code for NULL input
+        return 1;
     }
 
-    // Decrement the reference count
+    if (sprite->ref_count == 0) {
+        // 🔥 already freed / invalid state
+        return 1;
+    }
+
     sprite->ref_count--;
 
-    // SUCCESS CASE: No one else is using this sprite
     if (sprite->ref_count == 0) {
-        if (sprite->pixels != NULL) {
-            free(sprite->pixels);
-            
-        }
+        free(sprite->pixels);
         free(sprite);
         return 0;
-
     }
 
-    // ERROR CASE: The sprite is still in use by other placements or the library
-    return 1; 
+    return 1;
 }
 
 
