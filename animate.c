@@ -134,7 +134,7 @@ struct sprite* animate_create_sprite(const char* file) {
    // the dimensions extracted
    s -> width = bh5.bV5Width;
    s -> height = bh5.bV5Height;
-   s -> ref_count 0;
+   s -> ref_count =1 ;
    s -> pixels = malloc((s-> width * s -> height*sizeof(color_t)));
    if (s-> pixels == NULL){
        free(s);
@@ -172,7 +172,7 @@ struct sprite* animate_create_circle(size_t radius, color_t c, bool filled) {
    if (circle == NULL){
        return NULL;
    }
-   circle -> ref_count = 0; // ref_count
+   circle -> ref_count = 1; // ref_count
    // initialise the width, height and colour.
    circle -> width = totalWidth;
    circle -> height = totalHeight ;
@@ -220,7 +220,7 @@ struct sprite* animate_create_rectangle(size_t width, size_t height,
        free(rectangle);
        return NULL;
    }
-   rectangle -> ref_count =0;
+   rectangle -> ref_count =1;
 
 
    
