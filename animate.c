@@ -336,12 +336,13 @@ struct sprite_placement* animate_place_sprite(struct canvas* canvas,
    }
    p->canvas = canvas;// initialise the canvas variable
    p->sprite = sprite; // initialise the sprite variable
+    p-> x = x;
+   p -> y = y;
 
 
    sprite -> ref_count ++; // to keep track of how many instances of that sprite we have, cannot delete
    // for velocity and acceleration we set to 0, so garbage data is not place in that memory.
-   p-> x = x;
-   p -> y = y;
+
    p->vx = 0;
    p-> vy = 0;
    p-> ax = 0;
