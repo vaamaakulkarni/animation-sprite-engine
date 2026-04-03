@@ -652,6 +652,20 @@ void animate_generate_frame(const struct canvas* canvas, size_t frame,
    if (canvas == NULL || buf == NULL) {
        return;
    }
+   if (frame > 0) {
+        struct sprite_placement* curr = canvas->head;
+        while (curr != NULL) {
+            // 1. Update Velocity based on Acceleration: v = v + a/fps
+            curr->vx += (curr->ax / (ssize_t)frame_rate);
+            curr->vy += (curr->ay / (ssize_t)frame_rate);
+
+            // 2. Update Position based on new Velocity: p = p + v/fps
+            curr->x += (curr->vx / (ssize_t)frame_rate);
+            curr->y += (curr->vy / (ssize_t)frame_rate);
+
+            curr = curr->next;
+        }
+    }
 
 
    color_t* frame_pixels = (color_t*)buf;
