@@ -134,7 +134,7 @@ struct sprite* animate_create_sprite(const char* file) {
    // the dimensions extracted
    s -> width = bh5.bV5Width;
    s -> height = bh5.bV5Height;
-   s -> ref_count = 1;
+   s -> ref_count 0;
    s -> pixels = malloc((s-> width * s -> height*sizeof(color_t)));
    if (s-> pixels == NULL){
        free(s);
@@ -172,7 +172,7 @@ struct sprite* animate_create_circle(size_t radius, color_t c, bool filled) {
    if (circle == NULL){
        return NULL;
    }
-   circle -> ref_count = 1; // ref_count
+   circle -> ref_count = 0; // ref_count
    // initialise the width, height and colour.
    circle -> width = totalWidth;
    circle -> height = totalHeight ;
@@ -220,7 +220,7 @@ struct sprite* animate_create_rectangle(size_t width, size_t height,
        free(rectangle);
        return NULL;
    }
-   rectangle -> ref_count = 1;
+   rectangle -> ref_count =0;
 
 
    
@@ -516,7 +516,7 @@ void animate_placement_bottom(struct sprite_placement* sprite_placement){
    else{
        // means it was the tail such that after_Node == NULL
        if(before_Node != NULL){
-           before_Node -> next == NULL;
+           before_Node -> next = NULL;
        }
        // no changes to the prev of before_node.
        toMove -> canvas -> tail = before_Node;
@@ -548,7 +548,6 @@ void animate_destroy_placement(struct sprite_placement* sprite_placement){
 
    // need to initliase the ref_count for decrement
    struct sprite* s= node_d -> sprite;
-    node_d->sprite = NULL;
 
 
    // we can have 4 cases, them being the node we are destroying in the head, or its the tail
@@ -582,7 +581,7 @@ void animate_destroy_placement(struct sprite_placement* sprite_placement){
    // to free node_d
    if (s!= NULL){
    animate_destroy_sprite(s); // calling the function to destroy the node
-
+   node_d->sprite = NULL;
    }
    free(node_d);
 
