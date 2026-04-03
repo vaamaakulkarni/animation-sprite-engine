@@ -311,9 +311,10 @@ bool animate_destroy_sprite(struct sprite* sprite) {
     if (sprite->ref_count == 0) {
         if (sprite->pixels != NULL) {
             free(sprite->pixels);
+            free(sprite);
+            return 0;
         }
-        free(sprite);
-        return 0; // Return 0 for "Success" as per the documentation
+
     }
 
     // ERROR CASE: The sprite is still in use by other placements or the library
