@@ -142,13 +142,15 @@ struct sprite* animate_create_sprite(const char* file) {
        return NULL;
        }
 
-
-
-
-   fseek(fp, header.pixel_offset, SEEK_SET); // get to where the pixels are in the header
-   fread(s -> pixels, sizeof(color_t), s->width * s-> height, fp); // going into the memory allocated,
-   fclose(fp);
-   return s;
+       fseek(fp, header.pixel_offset, SEEK_SET);
+       // Read rows from the file and place them from bottom to top in your array
+       for (int i = (int)s->height - 1; i >= 0; i--) {
+        color_t* row_destination = &s->pixels[i * s->width];
+        fread(row_destination, sizeof(color_t), s->width, fp);
+    }
+    fread(s -> pixels, sizeof(color_t), s->width * s-> height, fp); // going into the memory allocated,
+    fclose(fp);
+    return s;
 
 
 }
