@@ -172,10 +172,11 @@ struct sprite* animate_create_circle(size_t radius, color_t c, bool filled) {
    if (circle == NULL){
        return NULL;
    }
+   circle -> ref_count = 1; // ref_count
    // initialise the width, height and colour.
    circle -> width = totalWidth;
    circle -> height = totalHeight ;
-   circle -> ref_count = 1; // ref_count
+   
    // we have to allocate memory for the pixels that will be filled in
    circle -> pixels = malloc(totalWidth * totalHeight * sizeof(color_t));
    if (circle -> pixels == NULL){
@@ -219,12 +220,14 @@ struct sprite* animate_create_rectangle(size_t width, size_t height,
        free(rectangle);
        return NULL;
    }
+   rectangle -> ref_count = 1;
 
 
+   
    // for this struct space, we want to store this rectangle in it. first initiliasing all this specifics rectangle height, width, color, if filled and area.
    rectangle -> width = width;
    rectangle -> height = height;
-   rectangle -> ref_count = 1;
+   
 
 
    // have to paint the edges.
