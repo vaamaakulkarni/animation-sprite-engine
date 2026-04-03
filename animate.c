@@ -301,27 +301,37 @@ struct sprite* animate_create_rectangle(size_t width, size_t height,
 // }
 
 
+// bool animate_destroy_sprite(struct sprite* sprite) {
+//     if (sprite == NULL) {
+//         return 1;
+//     }
+
+//     if (sprite->ref_count == 0) {
+//         // 🔥 already freed / invalid state
+//         return 1;
+//     }
+
+//     sprite->ref_count--;
+
+//     if (sprite->ref_count == 0) {
+//         free(sprite->pixels);
+//         free(sprite);
+//         return 0;
+//     }
+
+//     return 1;
+// }
 bool animate_destroy_sprite(struct sprite* sprite) {
-    if (sprite == NULL) {
-        return 1;
+    if (sprite == NULL) return 0;
+
+    if (sprite->ref_count > 0) {
+        return 1; // still in use
     }
 
-    if (sprite->ref_count == 0) {
-        // 🔥 already freed / invalid state
-        return 1;
-    }
-
-    sprite->ref_count--;
-
-    if (sprite->ref_count == 0) {
-        free(sprite->pixels);
-        free(sprite);
-        return 0;
-    }
-
-    return 1;
+    free(sprite->pixels);
+    free(sprite);
+    return 0;
 }
-
 
 
 
@@ -580,7 +590,7 @@ void animate_destroy_placement(struct sprite_placement* sprite_placement){
    }
    // to free node_d
    if (s!= NULL){
-    s->ref_count--; 
+     node_d->sprite->ref_count--;
 }
    free(node_d);
 
