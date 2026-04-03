@@ -524,65 +524,104 @@ void animate_placement_bottom(struct sprite_placement* sprite_placement){
 
 
 }
+void animate_destroy_placement(struct sprite_placement* sprite_placement) {
+    if (sprite_placement == NULL) {
+        return;
+    }
 
+    // 1. Capture the sprite pointer BEFORE unlinking/freeing anything
+    struct sprite* s = sprite_placement->sprite;
+    struct canvas* c = sprite_placement->canvas;
 
-void animate_destroy_placement(struct sprite_placement* sprite_placement){
-   if (sprite_placement == NULL ){
-       return;
-   }
-   // aim is to destrot the placement only, not the sprite
-   struct sprite_placement* node_d = sprite_placement; // the node we are going to destroy;
-   if (node_d -> canvas == NULL){
-       free(node_d);
-       return;
-   }
-   struct sprite_placement* before_d = node_d -> prev;
-   struct sprite_placement* after_d = node_d -> next;
-   struct sprite_placement * oldH = node_d -> canvas -> head;
-   struct sprite_placement* oldT = node_d -> canvas -> tail;
+    // 2. Unlink from the doubly linked list
+    if (c != NULL) {
+        struct sprite_placement* before_d = sprite_placement->prev;
+        struct sprite_placement* after_d = sprite_placement->next;
 
+        if (before_d == NULL) { // I am the head
+            c->head = after_d;
+        } else {
+            before_d->next = after_d;
+        }
 
-   // need to initliase the ref_count for decrement
-   struct sprite* s= node_d -> sprite;
+        if (after_d == NULL) { // I am the tail
+            c->tail = before_d;
+        } else {
+            after_d->prev = before_d;
+        }
+    }
 
+    // 3. NULL out the pointers in the struct before freeing it
+    // This prevents "stale" data from being read if something else is holding this pointer
+    sprite_placement->next = NULL;
+    sprite_placement->prev = NULL;
 
-   // we can have 4 cases, them being the node we are destroying in the head, or its the tail
-   // or its in the middle, or its both, such that it was the only node.
+    // 4. Decouple from the sprite
+    if (s != NULL) {
+        animate_destroy_sprite(s); // Use the manager function!
+    }
 
-
-   // only one node exists in the list.
-   if(oldH == oldT){
-       node_d -> canvas-> tail = NULL;
-       node_d -> canvas -> head = NULL;
-
-
-   }
-   // the node we are moving is the head
-   else if(before_d == NULL){
-       if (after_d != NULL){
-       after_d -> prev = NULL;
-       }
-       node_d -> canvas -> head = after_d;
-   }
-   // if node we are moving is the tail:
-   else if (after_d == NULL){
-       before_d -> next = NULL;
-       node_d -> canvas -> tail = before_d;
-   }
-   else {
-   // if node we are moving is in the middle
-   before_d -> next = after_d;
-   after_d -> prev = before_d;
-   }
-   // to free node_d
-   if (s!= NULL){
-     animate_destroy_sprite(s);
+    // 5. Finally, free the placement memory
+    free(sprite_placement);
 }
-   free(node_d);
+
+// void animate_destroy_placement(struct sprite_placement* sprite_placement){
+//    if (sprite_placement == NULL ){
+//        return;
+//    }
+//    // aim is to destrot the placement only, not the sprite
+//    struct sprite_placement* node_d = sprite_placement; // the node we are going to destroy;
+//    if (node_d -> canvas == NULL){
+//        free(node_d);
+//        return;
+//    }
+//    struct sprite_placement* before_d = node_d -> prev;
+//    struct sprite_placement* after_d = node_d -> next;
+//    struct sprite_placement * oldH = node_d -> canvas -> head;
+//    struct sprite_placement* oldT = node_d -> canvas -> tail;
+
+
+//    // need to initliase the ref_count for decrement
+//    struct sprite* s= node_d -> sprite;
+
+
+//    // we can have 4 cases, them being the node we are destroying in the head, or its the tail
+//    // or its in the middle, or its both, such that it was the only node.
+
+
+//    // only one node exists in the list.
+//    if(oldH == oldT){
+//        node_d -> canvas-> tail = NULL;
+//        node_d -> canvas -> head = NULL;
+
+
+//    }
+//    // the node we are moving is the head
+//    else if(before_d == NULL){
+//        if (after_d != NULL){
+//        after_d -> prev = NULL;
+//        }
+//        node_d -> canvas -> head = after_d;
+//    }
+//    // if node we are moving is the tail:
+//    else if (after_d == NULL){
+//        before_d -> next = NULL;
+//        node_d -> canvas -> tail = before_d;
+//    }
+//    else {
+//    // if node we are moving is in the middle
+//    before_d -> next = after_d;
+//    after_d -> prev = before_d;
+//    }
+//    // to free node_d
+//    if (s!= NULL){
+//      animate_destroy_sprite(s);
+// }
+//    free(node_d);
 
 
 
-}
+// }
 
 
 void animate_set_animation_params(struct sprite_placement* sprite_placement,
