@@ -141,12 +141,19 @@ struct sprite* animate_create_sprite(const char* file) {
        fclose(fp);
        return NULL;
        }
-
        fseek(fp, header.pixel_offset, SEEK_SET);
        // Read rows from the file and place them from bottom to top in your array
        for (int i = (int)s->height - 1; i >= 0; i--) {
         color_t* row_destination = &s->pixels[i * s->width];
         fread(row_destination, sizeof(color_t), s->width, fp);
+       }
+       for (size_t i = 0; i < s->width * s->height; i++) {
+        // If the pixel is Red (0x00FF0000) but has 0 Alpha, 
+        // we might need to set it to 0xFF to make it 'visible' 
+        // for your generate_frame logic.
+        if (s->pixels[i] != 0) {
+            s->pixels[i] |= 0xFF000000; 
+        }
     }
     fread(s -> pixels, sizeof(color_t), s->width * s-> height, fp); // going into the memory allocated,
     fclose(fp);
