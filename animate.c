@@ -648,65 +648,61 @@ size_t animate_frame_size_bytes(struct canvas* canvas){
   
 // }
 void animate_generate_frame(const struct canvas* canvas, size_t frame,
-                           size_t frame_rate, void* buf) {
-   if (canvas == NULL || buf == NULL) {
-       return;
-   }
-   if (frame > 0) {
-        struct sprite_placement* curr = canvas->head;
-        while (curr != NULL) {
-            // 1. Update Velocity based on Acceleration: v = v + a/fps
-            curr->vx += (curr->ax / (ssize_t)frame_rate);
-            curr->vy += (curr->ay / (ssize_t)frame_rate);
-
-            // 2. Update Position based on new Velocity: p = p + v/fps
-            curr->x += (curr->vx / (ssize_t)frame_rate);
-            curr->y += (curr->vy / (ssize_t)frame_rate);
-
-            curr = curr->next;
-        }
+                            size_t frame_rate, void* buf) {
+    if (canvas == NULL || buf == NULL) {
+        return;
     }
 
+    color_t* frame_pixels = (color_t*)buf;
+    
+    // 1. Fill the entire buffer with the background color
+    // Ensure alpha is 0xFF as per spec
+    color_t bg_color = canvas->background_color | 0xFF000000;
+    for (size_t i = 0; i < canvas->width * canvas->height; i++) {
+        frame_pixels[i] = bg_color;
+    }
 
-   color_t* frame_pixels = (color_t*)buf;
-   size_t total_pixels = canvas->width * canvas->height;
-   color_t opaque_bg = canvas->background_color | 0xFF000000;
+    // Calculate time t for the current frame
+    double t = (double)frame / (double)frame_rate;
 
+    // 2. Iterate through the placements from head to tail (back to front)
+    struct sprite_placement* curr = canvas->head;
+    while (curr != NULL) {
+        struct sprite* s = curr->sprite;
+        if (s == NULL || s->pixels == NULL) {
+            curr = curr->next;
+            continue;
+        }
 
-   for (size_t i = 0; i < total_pixels; i++) {
-       frame_pixels[i] = opaque_bg;
-   }
+        // 3. Calculate position for THIS frame using the spec formula:
+        // p = p0 + vt + (at^2)/2
+        ssize_t draw_x = curr->x + (ssize_t)(curr->vx * t) + (ssize_t)(0.5 * curr->ax * t * t);
+        ssize_t draw_y = curr->y + (ssize_t)(curr->vy * t) + (ssize_t)(0.5 * curr->ay * t * t);
 
+        // 4. Render the sprite pixels onto the frame
+        for (size_t ly = 0; ly < s->height; ly++) {
+            for (size_t lx = 0; lx < s->width; lx++) {
+                // Calculate global canvas coordinates
+                ssize_t gx = draw_x + (ssize_t)lx;
+                ssize_t gy = draw_y + (ssize_t)ly;
 
-   struct sprite_placement* current = canvas->head;
-   while (current != NULL) {
-       struct sprite* s = current->sprite;
-
-
-       if (s != NULL && s->pixels != NULL) {
-           for (size_t ly = 0; ly < s->height; ly++) {
-               for (size_t lx = 0; lx < s->width; lx++) {
-                   ssize_t gx = current->x + (ssize_t)lx;
-                   ssize_t gy = current->y + (ssize_t)ly;
-
-
-                   if (gx >= 0 && gx < (ssize_t)canvas->width &&
-                       gy >= 0 && gy < (ssize_t)canvas->height) {
-                      
-                       size_t sprite_idx = ly * s->width + lx;
-                       color_t pixel_color = s->pixels[sprite_idx];
-
-
-                       if ((pixel_color >> 24) != 0) {
-                           size_t canvas_idx = (size_t)gy * canvas->width + (size_t)gx;
-                           frame_pixels[canvas_idx] = pixel_color | 0xFF000000;
-                       }
-                   }
-               }
-           }
-       }
-       current = current->next;
-   }
+                // BOUNDARY CHECK: Crucial to prevent Return Code 1 (Segfault)
+                if (gx >= 0 && gx < (ssize_t)canvas->width &&
+                    gy >= 0 && gy < (ssize_t)canvas->height) {
+                    
+                    color_t pixel = s->pixels[ly * s->width + lx];
+                    
+                    // SPEC: Only draw if alpha is non-zero
+                    if ((pixel >> 24) != 0) {
+                        size_t canvas_idx = (size_t)gy * canvas->width + (size_t)gx;
+                        // SPEC: Set final alpha to 0xFF
+                        frame_pixels[canvas_idx] = pixel | 0xFF000000;
+                    }
+                }
+            }
+        }
+        curr = curr->next;
+    }
 }
 
 
