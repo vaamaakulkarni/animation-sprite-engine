@@ -580,7 +580,6 @@ void animate_destroy_placement(struct sprite_placement* sprite_placement){
    animate_destroy_sprite(s); // calling the function to destroy the node
    }
    free(node_d);
-   node_d = NULL;
 
 
 }
