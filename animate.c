@@ -302,12 +302,9 @@ bool animate_destroy_sprite(struct sprite* sprite) {
    if (sprite == NULL) {
        return false;
    }
+   
+   sprite->ref_count--;
 
-
-   // Only decrement if there are actually references to remove
-   if (sprite->ref_count > 0) {
-       sprite->ref_count--;
-   }
 
 
    // Only free the memory if NO ONE else is using this sprite anymore
@@ -579,7 +576,7 @@ void animate_destroy_placement(struct sprite_placement* sprite_placement){
    }
    // to free node_d
    if (s!= NULL){
-   s-> ref_count--;
+   animate_destroy_sprite(s);
    }
    free(node_d);
    node_d = NULL;
