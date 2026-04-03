@@ -580,10 +580,7 @@ void animate_destroy_placement(struct sprite_placement* sprite_placement){
    }
    // to free node_d
    if (s!= NULL){
-    if (s->ref_count > 0) {   // 🔥 THIS LINE FIXES YOUR CRASH
-   animate_destroy_sprite(s); // calling the function to destroy the node
-   node_d->sprite = NULL;
-   }
+    s->ref_count--; 
 }
    free(node_d);
 
