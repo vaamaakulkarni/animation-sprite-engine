@@ -147,7 +147,6 @@ struct sprite* animate_create_sprite(const char* file) {
         color_t* row_destination = &s->pixels[i * s->width];
         fread(row_destination, sizeof(color_t), s->width, fp);
        }
-    fread(s -> pixels, sizeof(color_t), s->width * s-> height, fp); // going into the memory allocated,
     fclose(fp);
     return s;
 
@@ -311,9 +310,10 @@ bool animate_destroy_sprite(struct sprite* sprite) {
     if (sprite->ref_count == 0) {
         if (sprite->pixels != NULL) {
             free(sprite->pixels);
-            free(sprite);
-            return 0;
+            
         }
+        free(sprite);
+        return 0;
 
     }
 
@@ -336,7 +336,7 @@ struct sprite_placement* animate_place_sprite(struct canvas* canvas,
    }
    p->canvas = canvas;// initialise the canvas variable
    p->sprite = sprite; // initialise the sprite variable
-    p-> x = x;
+   p-> x = x;
    p -> y = y;
 
 
@@ -358,7 +358,7 @@ struct sprite_placement* animate_place_sprite(struct canvas* canvas,
 
    if(canvas-> head == NULL){ // if canvas -> head is null, that mean no head exists, such that no tail exists either. p becomes head and tail
    canvas->head = p;
-   canvas-> tail = p;
+   canvas-> tail = p; 
    }
    else{
        canvas->tail->next = p;
