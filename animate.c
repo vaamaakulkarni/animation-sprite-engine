@@ -301,6 +301,30 @@ struct sprite* animate_create_rectangle(size_t width, size_t height,
 // }
 
 
+// bool animate_destroy_sprite(struct sprite* sprite) {
+//     if (sprite == NULL) {
+//         return 1; // Return an error code for NULL input
+//     }
+
+//     // Decrement the reference count
+//     sprite->ref_count--;
+
+//     // SUCCESS CASE: No one else is using this sprite
+//     if (sprite->ref_count == 0) {
+//         if (sprite->pixels != NULL) {
+//             free(sprite->pixels);
+            
+//         }
+//         free(sprite);
+//         return 0;
+
+//     }
+
+//     // ERROR CASE: The sprite is still in use by other placements or the library
+//     return 1; 
+// }
+
+
 bool animate_destroy_sprite(struct sprite* sprite) {
     if (sprite == NULL) {
         return 1; // Return an error code for NULL input
@@ -312,20 +336,18 @@ bool animate_destroy_sprite(struct sprite* sprite) {
     // SUCCESS CASE: No one else is using this sprite
     if (sprite->ref_count == 0) {
         if (sprite->pixels != NULL) {
-            free(sprite->pixels);
-            
+            free(sprite->pixels); // Free the pixel data
+            sprite->pixels = NULL; // Nullify the pointer after freeing it
         }
-        free(sprite);
-        return 0;
 
+        free(sprite); // Free the sprite object itself
+        sprite = NULL; // Nullify the pointer to avoid dangling pointer access
+        return 0;
     }
 
     // ERROR CASE: The sprite is still in use by other placements or the library
-    return 1; 
+    return 1;
 }
-
-
-
 
 //This is where we are placing a sprite on a canvas. When we call this, return pointer, where we move
 //that specific pointer so its O(1)
