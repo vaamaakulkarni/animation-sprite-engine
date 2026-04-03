@@ -303,15 +303,11 @@ struct sprite* animate_create_rectangle(size_t width, size_t height,
 
 bool animate_destroy_sprite(struct sprite* sprite) {
     if (sprite == NULL) {
-        return 1;
-    }
-
-    if (sprite->ref_count == 0) {
-        // 🔥 already freed / invalid state
-        return 1;
+        return 0;
     }
 
     sprite->ref_count--;
+    
 
     if (sprite->ref_count == 0) {
         free(sprite->pixels);
