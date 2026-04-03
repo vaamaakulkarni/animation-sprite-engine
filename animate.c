@@ -307,7 +307,7 @@ bool animate_destroy_sprite(struct sprite* sprite) {
     }
 
     // Decrement the reference count
-    sprite->ref_count--;
+    //sprite->ref_count--;
 
     // SUCCESS CASE: No one else is using this sprite
     if (sprite->ref_count == 0) {
