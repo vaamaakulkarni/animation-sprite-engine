@@ -308,8 +308,9 @@ struct sprite_placement* animate_place_sprite(struct canvas* canvas,
    canvas-> tail = p; 
    }
    else{
-       canvas->tail->next = p;
-       canvas -> tail = p;
+    p->prev = canvas->tail;
+    canvas->tail->next = p;
+    canvas -> tail = p;
    }
 
 
