@@ -249,20 +249,24 @@ struct sprite* animate_create_rectangle(size_t width, size_t height,
 
 bool animate_destroy_sprite(struct sprite* sprite) {
     if (sprite == NULL || sprite -> ref_count == 0) {
-        return 0;
+        return 1;
     }
 
     sprite->ref_count--;
     
 
     if (sprite->ref_count == 0) {
+        if(sprite -> pixels != NULL){
         free(sprite->pixels);
-        free(sprite);
-        return 0;
-    }
+        }
+            free(sprite);
+    return 0;
 
-    return 1;
+    }
+ return 1;
+
 }
+
 
 
 
