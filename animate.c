@@ -206,9 +206,8 @@ struct sprite* animate_create_circle(size_t radius, color_t c, bool filled) {
 }
 struct sprite* animate_create_rectangle(size_t width, size_t height,
                                        color_t c, bool filled){
-   // first need to calculate area
+   // first need to calculate area and create a struct sprite to store the rectangle "sprite"
    size_t area = width * height;
-   // create a struct sprite to store the rectangle "sprite"
    struct sprite* rectangle = malloc(sizeof(struct sprite));
    if (rectangle == NULL){
        return NULL;
@@ -220,85 +219,32 @@ struct sprite* animate_create_rectangle(size_t width, size_t height,
        free(rectangle);
        return NULL;
    }
-   rectangle -> ref_count =1;
 
+   // for this struct space, we want to store this rectangle in it. first initialising all this specifics rectangle height, width, color, if filled and area.
+   rectangle->width = width;
+   rectangle->height = height;
+   rectangle->ref_count = 1;
 
-   
-   // for this struct space, we want to store this rectangle in it. first initiliasing all this specifics rectangle height, width, color, if filled and area.
-   rectangle -> width = width;
-   rectangle -> height = height;
-   
+   // have to paint the edges (or fill everything if filled == true)
+   for(size_t i = 0; i < height; i++){
+       for(size_t j = 0; j < width; j++){
+           size_t index = (i * width) + j;
 
-
-   // have to paint the edges.
-   for(size_t i=0; i< height ; i++){
-       for(size_t j=0; j < width ; j++){
-           size_t index = ( i * width) + j;
-           if( filled == true){
-               rectangle -> pixels[index] = c;
+           if(filled == true){
+               rectangle->pixels[index] = c;
            }
            else{
-               if(i == 0 || j == 0 || i == height -1 || j == width -1){
-                   rectangle -> pixels[index] = c;
+               if(i == 0 || j == 0 || i == height - 1 || j == width - 1){
+                   rectangle->pixels[index] = c;
                }
                else{
-                   rectangle ->pixels[index] = 0;
+                   rectangle->pixels[index] = 0;
                }
            }
        }
    }
    return rectangle;
 }
-
-
-// struct sprite* animate_create_rectangle(size_t width, size_t height,
-//                                         color_t c, bool filled){
-//     // first need to calculate area
-//     size_t area = width * height;
-//     // create a struct sprite to store the rectangle "sprite"
-//     struct sprite* rectangle = malloc(sizeof(struct sprite));
-//     if (rectangle == NULL){
-//         return NULL;
-//     }
-//     // for this struct space, we want to store this rectangle in it. first initiliasing all this specifics rectangle height, width, color, if filled and area.
-//     rectangle -> width = width;
-//     rectangle -> height = height;
-
-
-//     // have to paint the edges.
-//     for(size_t i=0; i< height ; i++){
-//         for(size_t j=0; j < width ; j++){
-//             size_t index = ( i * width) + j;
-//             if( filled == true){
-//                 rectangle -> pixels[index] = c;
-//             }
-//             else{
-//                 if(i == 0 || j == 0 || i == height -1 || j == width -1){
-//                     rectangle -> pixels[index] = c;
-//                 }
-//                 else{
-//                     rectangle ->pixels[index] = 0;
-//                 }
-//             }
-//         }
-//     }
-//     return rectangle;
-//  } 
-
-
-// bool animate_destroy_sprite(struct sprite* sprite) {
-//     if (sprite == NULL){
-//         return false;
-//     }
-//     sprite->ref_count --;
-//     if(sprite->ref_count <= 0){
-//         if(sprite->pixels != NULL){
-//             free(sprite->pixels);
-//         }
-//         free(sprite);
-//     }
-//     return true;
-// }
 
 
 bool animate_destroy_sprite(struct sprite* sprite) {
@@ -580,8 +526,6 @@ void animate_destroy_placement(struct sprite_placement* sprite_placement){
 }
    free(node_d);
 
-
-
 }
 
 
@@ -626,26 +570,6 @@ size_t animate_frame_size_bytes(struct canvas* canvas){
 
 }
 
-
-// void animate_generate_frame(const struct canvas* canvas, size_t frame,
-//                             size_t frame_rate, void* buf) {
-//     // buff is an array of colours
-//     color_t* frame_pixels = (color_t*)buf;
-//     // the entire frame is filled with backgorund.
-//     for(i = 0; i< )
-
-
-  
-
-
-//     // steps to create this function
-//     // create a solid background colour for this frame
-//     // loop through the doubly linked list
-//     // check if alpha == 0 if the pixel colour should be changed
-//     // to place the sprite on the canvas, have to calculate
-//     // making sure not to override memory by only using allocated space
-  
-// }
 void animate_generate_frame(const struct canvas* canvas, size_t frame,
                             size_t frame_rate, void* buf) {
     if (canvas == NULL || buf == NULL) {
