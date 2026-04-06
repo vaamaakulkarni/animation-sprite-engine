@@ -134,7 +134,7 @@ struct sprite* animate_create_sprite(const char* file) {
    // the dimensions extracted
    s -> width = bh5.bV5Width;
    s -> height = bh5.bV5Height;
-   s -> ref_count = 1;
+   s -> ref_count = 0;
    s -> pixels = malloc((s-> width * s -> height*sizeof(color_t)));
    if (s-> pixels == NULL){
        free(s);
@@ -172,7 +172,7 @@ struct sprite* animate_create_circle(size_t radius, color_t c, bool filled) {
    if (circle == NULL){
        return NULL;
    }
-   circle -> ref_count = 1; // ref_count
+   circle -> ref_count = 0; // ref_count
    // initialise the width, height and colour.
    circle -> width = totalWidth;
    circle -> height = totalHeight ;
@@ -223,7 +223,7 @@ struct sprite* animate_create_rectangle(size_t width, size_t height,
    // for this struct space, we want to store this rectangle in it. first initialising all this specifics rectangle height, width, color, if filled and area.
    rectangle->width = width;
    rectangle->height = height;
-   rectangle->ref_count = 1;
+   rectangle->ref_count = 0;
 
    // have to paint the edges (or fill everything if filled == true)
    for(size_t i = 0; i < height; i++){
@@ -246,28 +246,13 @@ struct sprite* animate_create_rectangle(size_t width, size_t height,
    return rectangle;
 }
 
-
 bool animate_destroy_sprite(struct sprite* sprite) {
-    if (sprite == NULL) {
-        return 1;
-    }
-    sprite->ref_count--;
-
-    
-
-    if (sprite->ref_count == 0) {
-        if(sprite -> pixels != NULL){
-        free(sprite->pixels);
-        free(sprite);
-
-        return 0;
-        }
-
-        
-    }
-     return 1;
-
-    }
+    if (sprite == NULL) return 1;
+    if (sprite->ref_count > 0) return 1;  // Still in use by placements
+    free(sprite->pixels);
+    free(sprite);
+    return 0;
+}
 
 
 
@@ -510,13 +495,7 @@ void animate_destroy_placement(struct sprite_placement* sprite_placement) {
     // 2. HANDLE THE SPRITE DECREMENT
     struct sprite* s = node_d->sprite;
     if (s != NULL) {
-
-        // 3. CALL THE DESTROY FUNCTION
-        // Important: This function should check if(ref_count == 0) and free
-        animate_destroy_sprite(s);
-        
-        // Safety: Clear the pointer in the node we are about to free
-        node_d->sprite = NULL;
+        node_d->sprite -> ref_count--;
     }
 
     // 4. FINALLY FREE THE PLACEMENT
