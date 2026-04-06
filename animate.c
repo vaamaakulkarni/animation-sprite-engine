@@ -249,18 +249,26 @@ struct sprite* animate_create_rectangle(size_t width, size_t height,
 
 bool animate_destroy_sprite(struct sprite* sprite) {
     if (sprite == NULL) {
-        return 1;  // error
+        return 1;
     }
 
-    if (sprite->ref_count > 1) {
-        sprite->ref_count--;
-        return 1;  // NOT destroyed → error
+    // If already destroyed, do nothing
+    if (sprite->ref_count == 0) {
+        return 1;
     }
 
-    // ref_count == 1 → will become 0
-    free(sprite->pixels);
-    free(sprite);
-    return 0;  // successfully destroyed
+    sprite->ref_count--;
+
+    if (sprite->ref_count == 0) {
+        free(sprite->pixels);
+        sprite->pixels = NULL;
+
+        // ❗ DO NOT free(sprite)
+        // keep struct alive to avoid use-after-free
+        return 0;
+    }
+
+    return 1;
 }
 
 
