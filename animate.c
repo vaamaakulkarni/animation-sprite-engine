@@ -252,30 +252,29 @@ bool animate_destroy_sprite(struct sprite* sprite) {
         return 1;
     }
 
+    // 1. Decrement the count
+    // Note: Only decrement if it's > 0 to avoid wrapping to a massive number
+    if (sprite->ref_count > 0) {
+        sprite->ref_count--;
+    }
 
-    
-
+    // 2. Check if NO ONE owns this sprite anymore
     if (sprite->ref_count == 0) {
-        if(sprite -> pixels != NULL){
-        free(sprite->pixels);
-        free(sprite);
-
-        return 0;
-        }
-    sprite->ref_count--;
-
-    if (sprite->ref_count == 0){
-        if(sprite -> pixels != NULL){
+        // 3. Clean up internal memory first
+        if (sprite->pixels != NULL) {
             free(sprite->pixels);
-            free(sprite);
-            return 0;
+            sprite->pixels = NULL; // Good practice
+        }
         
+        // 4. Finally, free the struct itself
+        free(sprite);
+        
+        // 5. MUST RETURN IMMEDIATELY
+        return 0; 
     }
-     return 1;
 
-    }
-
-
+    // If count was > 0, the sprite stays alive
+    return 1;
 }
 
 
@@ -540,7 +539,6 @@ void animate_destroy_placement(struct sprite_placement* sprite_placement){
    // to free node_d
    if (s!= NULL){
      animate_destroy_sprite(s);
-     //node_d-> sprite = NULL;
 }
    free(node_d);
 
