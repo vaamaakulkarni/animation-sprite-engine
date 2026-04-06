@@ -251,25 +251,23 @@ bool animate_destroy_sprite(struct sprite* sprite) {
     if (sprite == NULL) {
         return 1;
     }
-
-    // If already destroyed, do nothing
-    if (sprite->ref_count == 0) {
-        return 1;
-    }
-
     sprite->ref_count--;
 
+    
+
     if (sprite->ref_count == 0) {
+        if(sprite -> pixels != NULL){
         free(sprite->pixels);
-        sprite->pixels = NULL;
+        free(sprite);
 
-        // ❗ DO NOT free(sprite)
-        // keep struct alive to avoid use-after-free
         return 0;
-    }
+        }
 
-    return 1;
-}
+        
+    }
+     return 1;
+
+    }
 
 
 
