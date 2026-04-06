@@ -249,25 +249,27 @@ struct sprite* animate_create_rectangle(size_t width, size_t height,
 
 bool animate_destroy_sprite(struct sprite* sprite) {
     if (sprite == NULL) {
-        return 1;
+        return 1; // Standard C behavior for destroying NULL
     }
-    sprite->ref_count--;
 
-    
+    // 1. Decrement only if we have references
+    if (sprite->ref_count > 0) {
+        sprite->ref_count--;
+    }
 
+    // 2. If it hits EXACTLY 0, it is time to die
     if (sprite->ref_count == 0) {
-        if(sprite -> pixels != NULL){
-        free(sprite->pixels);
-        free(sprite);
-
-        return 0;
+        if (sprite->pixels != NULL) {
+            free(sprite->pixels);
+            sprite->pixels = NULL;
         }
-
-        
+        free(sprite);
+        return 0; // Return 0 to signal "Successfully Freed"
     }
-     return 1;
 
-    }
+    // 3. If count is still > 0, return 1 to signal "Still Alive"
+    return 1;
+}
 
 
 
