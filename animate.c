@@ -249,27 +249,25 @@ struct sprite* animate_create_rectangle(size_t width, size_t height,
 
 bool animate_destroy_sprite(struct sprite* sprite) {
     if (sprite == NULL) {
-        return 1; // Standard C behavior for destroying NULL
+        return 1;
     }
+    sprite->ref_count--;
 
-    // 1. Decrement only if we have references
-    if (sprite->ref_count > 0) {
-        sprite->ref_count--;
-    }
+    
 
-    // 2. If it hits EXACTLY 0, it is time to die
     if (sprite->ref_count == 0) {
-        if (sprite->pixels != NULL) {
-            free(sprite->pixels);
-            sprite->pixels = NULL;
-        }
+        if(sprite -> pixels != NULL){
+        free(sprite->pixels);
         free(sprite);
-        return 0; // Return 0 to signal "Successfully Freed"
-    }
 
-    // 3. If count is still > 0, return 1 to signal "Still Alive"
-    return 1;
-}
+        return 0;
+        }
+
+        
+    }
+     return 1;
+
+    }
 
 
 
@@ -501,7 +499,6 @@ void animate_destroy_placement(struct sprite_placement* sprite_placement){
 
    // need to initliase the ref_count for decrement
    struct sprite* s= node_d -> sprite;
-   s -> ref_count--;
 
 
    // we can have 4 cases, them being the node we are destroying in the head, or its the tail
@@ -535,6 +532,7 @@ void animate_destroy_placement(struct sprite_placement* sprite_placement){
    // to free node_d
    if (s!= NULL){
      animate_destroy_sprite(s);
+
 
 }
    free(node_d);
