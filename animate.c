@@ -252,7 +252,7 @@ bool animate_destroy_sprite(struct sprite* sprite) {
         return 1;
     }
 
-    //sprite->ref_count--;
+    sprite->ref_count--;
     
 
     if (sprite->ref_count == 0) {
@@ -260,7 +260,8 @@ bool animate_destroy_sprite(struct sprite* sprite) {
         free(sprite->pixels);
         }
             free(sprite);
-    return 0;
+
+            return 0;
 
     }
  return 1;
