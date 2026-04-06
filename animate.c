@@ -252,19 +252,29 @@ bool animate_destroy_sprite(struct sprite* sprite) {
         return 1;
     }
 
-    sprite->ref_count--;
+
     
 
     if (sprite->ref_count == 0) {
         if(sprite -> pixels != NULL){
         free(sprite->pixels);
-        }
-            free(sprite);
+        free(sprite);
 
+        return 0;
+        }
+    sprite->ref_count--;
+
+    if (sprite->ref_count == 0){
+        if(sprite -> pixels != NULL){
+            free(sprite->pixels);
+            free(sprite);
             return 0;
+        
+    }
+     return 1;
 
     }
- return 1;
+
 
 }
 
@@ -530,6 +540,7 @@ void animate_destroy_placement(struct sprite_placement* sprite_placement){
    // to free node_d
    if (s!= NULL){
      animate_destroy_sprite(s);
+     node_d-> sprite = NULL;
 }
    free(node_d);
 
