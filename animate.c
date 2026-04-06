@@ -499,6 +499,7 @@ void animate_destroy_placement(struct sprite_placement* sprite_placement){
 
    // need to initliase the ref_count for decrement
    struct sprite* s= node_d -> sprite;
+   s -> ref_count--;
 
 
    // we can have 4 cases, them being the node we are destroying in the head, or its the tail
@@ -532,7 +533,7 @@ void animate_destroy_placement(struct sprite_placement* sprite_placement){
    // to free node_d
    if (s!= NULL){
      animate_destroy_sprite(s);
-
+     
 
 }
    free(node_d);
