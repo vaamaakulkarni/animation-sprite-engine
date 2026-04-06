@@ -502,64 +502,6 @@ void animate_destroy_placement(struct sprite_placement* sprite_placement) {
     free(node_d);
 }
 
-// void animate_destroy_placement(struct sprite_placement* sprite_placement){
-//    if (sprite_placement == NULL ){
-//        return;
-//    }
-//    // aim is to destrot the placement only, not the sprite
-//    struct sprite_placement* node_d = sprite_placement; // the node we are going to destroy;
-//    if (node_d -> canvas == NULL){
-//        free(node_d);
-//        return;
-//    }
-//    struct sprite_placement* before_d = node_d -> prev;
-//    struct sprite_placement* after_d = node_d -> next;
-//    struct sprite_placement * oldH = node_d -> canvas -> head;
-//    struct sprite_placement* oldT = node_d -> canvas -> tail;
-
-
-//    // need to initliase the ref_count for decrement
-//    struct sprite* s= node_d -> sprite;
-//    s -> ref_count--;
-
-
-//    // we can have 4 cases, them being the node we are destroying in the head, or its the tail
-//    // or its in the middle, or its both, such that it was the only node.
-
-
-//    // only one node exists in the list.
-//    if(oldH == oldT){
-//        node_d -> canvas-> tail = NULL;
-//        node_d -> canvas -> head = NULL;
-
-
-//    }
-//    // the node we are moving is the head
-//    else if(before_d == NULL){
-//        if (after_d != NULL){
-//        after_d -> prev = NULL;
-//        }
-//        node_d -> canvas -> head = after_d;
-//    }
-//    // if node we are moving is the tail:
-//    else if (after_d == NULL){
-//        before_d -> next = NULL;
-//        node_d -> canvas -> tail = before_d;
-//    }
-//    else {
-//    // if node we are moving is in the middle
-//    before_d -> next = after_d;
-//    after_d -> prev = before_d;
-//    }
-//    // to free node_d
-//    if (s!= NULL){
-//      animate_destroy_sprite(s);
-     
-
-// }
-//    free(node_d);
-
-// }
 
 
 void animate_set_animation_params(struct sprite_placement* sprite_placement,
@@ -667,4 +609,5 @@ void animate_generate_frame(const struct canvas* canvas, size_t frame,
 // Optional extension
 void animate_set_animation_function(struct sprite_placement* sprite_placement,
                                    animate_fn, void* priv) {
+                                    // hello 
 }
