@@ -134,7 +134,7 @@ struct sprite* animate_create_sprite(const char* file) {
    // the dimensions extracted
    s -> width = bh5.bV5Width;
    s -> height = bh5.bV5Height;
-   s -> ref_count =1 ;
+   s -> ref_count = 0;
    s -> pixels = malloc((s-> width * s -> height*sizeof(color_t)));
    if (s-> pixels == NULL){
        free(s);
@@ -172,7 +172,7 @@ struct sprite* animate_create_circle(size_t radius, color_t c, bool filled) {
    if (circle == NULL){
        return NULL;
    }
-   circle -> ref_count = 1; // ref_count
+   circle -> ref_count = 0; // ref_count
    // initialise the width, height and colour.
    circle -> width = totalWidth;
    circle -> height = totalHeight ;
@@ -223,7 +223,7 @@ struct sprite* animate_create_rectangle(size_t width, size_t height,
    // for this struct space, we want to store this rectangle in it. first initialising all this specifics rectangle height, width, color, if filled and area.
    rectangle->width = width;
    rectangle->height = height;
-   rectangle->ref_count = 1;
+   rectangle->ref_count = 0;
 
    // have to paint the edges (or fill everything if filled == true)
    for(size_t i = 0; i < height; i++){
@@ -248,11 +248,11 @@ struct sprite* animate_create_rectangle(size_t width, size_t height,
 
 
 bool animate_destroy_sprite(struct sprite* sprite) {
-    if (sprite == NULL || sprite -> ref_count == 0) {
+    if (sprite == NULL) {
         return 1;
     }
 
-    sprite->ref_count--;
+    //sprite->ref_count--;
     
 
     if (sprite->ref_count == 0) {
@@ -283,6 +283,7 @@ struct sprite_placement* animate_place_sprite(struct canvas* canvas,
    }
    p->canvas = canvas;// initialise the canvas variable
    p->sprite = sprite; // initialise the sprite variable
+   sprite -> ref_count ++; 
    p-> x = x;
    p -> y = y;
 
