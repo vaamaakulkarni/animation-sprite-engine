@@ -246,28 +246,42 @@ struct sprite* animate_create_rectangle(size_t width, size_t height,
    return rectangle;
 }
 
-
 bool animate_destroy_sprite(struct sprite* sprite) {
     if (sprite == NULL) {
-        return 1;
+        return 0; // nothing to destroy = success
     }
+
     sprite->ref_count--;
+
+    if (sprite->ref_count == 0) {
+        free(sprite->pixels);
+        free(sprite);
+    }
+
+    return 0; // ALWAYS success
+}
+
+// bool animate_destroy_sprite(struct sprite* sprite) {
+//     if (sprite == NULL) {
+//         return 1;
+//     }
+//     sprite->ref_count--;
 
     
 
-    if (sprite->ref_count == 0) {
-        if(sprite -> pixels != NULL){
-        free(sprite->pixels);
-        free(sprite);
+//     if (sprite->ref_count == 0) {
+//         if(sprite -> pixels != NULL){
+//         free(sprite->pixels);
+//         free(sprite);
 
-        return 0;
-        }
+//         return 0;
+//         }
 
         
-    }
-     return 1;
+//     }
+//      return 1;
 
-    }
+//     }
 
 
 
@@ -286,7 +300,6 @@ struct sprite_placement* animate_place_sprite(struct canvas* canvas,
    }
    p->canvas = canvas;// initialise the canvas variable
    p->sprite = sprite; // initialise the sprite variable
-   sprite -> ref_count ++; 
    p-> x = x;
    p -> y = y;
 
@@ -511,8 +524,6 @@ void animate_destroy_placement(struct sprite_placement* sprite_placement) {
     // 2. HANDLE THE SPRITE DECREMENT
     struct sprite* s = node_d->sprite;
     if (s != NULL) {
-        // You mentioned you NEED the decrement here
-        s->ref_count--;
 
         // 3. CALL THE DESTROY FUNCTION
         // Important: This function should check if(ref_count == 0) and free
