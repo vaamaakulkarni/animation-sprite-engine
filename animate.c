@@ -315,12 +315,13 @@ void animate_placement_up(struct sprite_placement* sprite_placement){
    }
 
    // check if after_n exists or was n the tail, such that v becomes the new tail
-   if (n_next == NULL){
-       v->canvas->tail = v;
+   if (n_next != NULL){
+    n_next->prev = v;
+   }else{
+    v->canvas->tail = v;
    }
-   v->next = n_next;
-
    n->prev = before_v;
+   v->next = n_next;
    n->next = v;
    v->prev = n;
 
