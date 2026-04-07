@@ -522,9 +522,10 @@ size_t animate_frame_size_bytes(struct canvas* canvas){
 // 5. for each sprite pixel, skip if alpha == 0 (transparent), otherwise write with alpha forced to 0xFF
 void animate_generate_frame(const struct canvas* canvas, size_t frame,
                             size_t frame_rate, void* buf) {
-    if (canvas == NULL || buf == NULL) {
+    if (canvas == NULL || buf == NULL || frame_rate ==0) {
         return;
     }
+    
 
     color_t* frame_pixels = (color_t*)buf;
     
