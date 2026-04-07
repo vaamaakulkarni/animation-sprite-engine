@@ -250,6 +250,9 @@ bool animate_destroy_sprite(struct sprite* sprite) {
 struct sprite_placement* animate_place_sprite(struct canvas* canvas,
                                              struct sprite* sprite,
                                              ssize_t x, ssize_t y) {
+    if (canvas == NULL || sprite == NULL) {
+    return NULL;
+}
    // reserve new memory for the new struct sprite_placement
    struct sprite_placement* p = malloc(sizeof(struct sprite_placement));
    if(p == NULL){
