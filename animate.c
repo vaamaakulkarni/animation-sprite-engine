@@ -14,19 +14,18 @@ struct sprite {
 };
 
 // sprite_placement represents one instance of a sprite placed onto a canvas.
-// we store placements in a doubly linked list on the canvas for O(1) layer operations.
 // head = bottom layer, tail = top layer.
 struct sprite_placement {
    struct sprite *sprite;
    struct canvas *canvas;
    struct sprite_placement *next;
    struct sprite_placement *prev;
-   ssize_t x;  // initial x position of the top-left pixel of the sprite on the canvas
-   ssize_t y;  // initial y position of the top-left pixel of the sprite on the canvas
-   ssize_t vx; // initial velocity in the x direction
-   ssize_t vy; // initial velocity in the y direction
-   ssize_t ax; // acceleration in the x direction
-   ssize_t ay; // acceleration in the y direction
+   ssize_t x;  
+   ssize_t y;  
+   ssize_t vx; 
+   ssize_t vy; 
+   ssize_t ax; 
+   ssize_t ay; 
 };
 
 // canvas holds the drawing area and a doubly linked list of sprite placements ordered back to front
@@ -40,13 +39,13 @@ struct canvas {
 };
 
 
-/* This is the header structure that we can expect to find at position 0 in a bitmap file. */
+
 struct bitmap_header {
-   uint8_t  magic[2];          // Expect {'B', 'M'}
-   uint32_t size_bytes;        // Size of the file in bytes
+   uint8_t  magic[2];         
+   uint32_t size_bytes;       
    uint16_t reserved[2];
-   uint32_t pixel_offset;      // Starting address of pixel data
-// Don't pad this struct for alignment
+   uint32_t pixel_offset;      
+
 } __attribute__((packed));
 
 /*
@@ -102,8 +101,6 @@ struct canvas* animate_create_canvas(size_t height, size_t width,
 
 // we store the sprites in an array, in our memory. But then on the canvas we are using
 // a doubly linked list for insertion and deletion.
-// NOTE: BMP rows are stored bottom-to-top, so we reverse row order on load
-// so that index 0 in our pixel array corresponds to the top of the image.
 struct sprite* animate_create_sprite(const char* file) {
    FILE *fp = fopen(file,"rb");
    if (fp == NULL){
@@ -349,7 +346,6 @@ void animate_placement_down(struct sprite_placement* sprite_placement){
        d -> canvas -> head = d;
    }
 
-   // re-wire c (the node above d) to point back to before_d
    // if c is NULL then d was the tail, so before_d becomes the new tail
    if(c != NULL){
        c -> prev = before_d;
@@ -423,7 +419,6 @@ void animate_placement_bottom(struct sprite_placement* sprite_placement){
        // no changes to the prev of before_node.
        toMove->canvas->tail = before_Node;
    }
-   // prepend toMove before the old head, making it the new head
    toMove->prev = NULL;
    toMove->next = oldHead;
    oldHead->prev = toMove;
@@ -440,7 +435,7 @@ void animate_destroy_placement(struct sprite_placement* sprite_placement) {
     struct sprite_placement* node_d = sprite_placement;
     struct canvas* canvas = node_d->canvas;
 
-    // 1. DISCONNECT FROM LINKED LIST FIRST
+   
     // We do this before touching the sprite or freeing memory
     if (canvas != NULL) {
         struct sprite_placement* before_d = node_d->prev;
@@ -465,14 +460,12 @@ void animate_destroy_placement(struct sprite_placement* sprite_placement) {
         }
     }
 
-    // 2. HANDLE THE SPRITE DECREMENT
     // decrement ref_count now that this placement no longer uses the sprite
     struct sprite* s = node_d->sprite;
     if (s != NULL) {
         node_d->sprite -> ref_count--;
     }
 
-    // 3. FINALLY FREE THE PLACEMENT
     free(node_d);
 }
 
@@ -542,7 +535,7 @@ void animate_generate_frame(const struct canvas* canvas, size_t frame,
     // Calculate time t for the current frame
     double t = (double)frame / (double)frame_rate;
 
-    // 2. Iterate through the placements from head to tail (back to front)
+    // Iterate through the placements from head to tail (back to front)
     // head is bottom layer, tail is top layer, so later sprites overdraw earlier ones
     struct sprite_placement* curr = canvas->head;
     while (curr != NULL) {
@@ -564,16 +557,16 @@ void animate_generate_frame(const struct canvas* canvas, size_t frame,
                 ssize_t gx = draw_x + (ssize_t)lx;
                 ssize_t gy = draw_y + (ssize_t)ly;
 
-                // BOUNDARY CHECK: Crucial to prevent Return Code 1 (Segfault)
+                
                 if (gx >= 0 && gx < (ssize_t)canvas->width &&
                     gy >= 0 && gy < (ssize_t)canvas->height) {
                     
                     color_t pixel = s->pixels[ly * s->width + lx];
                     
-                    // SPEC: alpha == 0 means fully transparent so we do not write to the frame
+                    // alpha == 0 means fully transparent so we do not write to the frame
                     if ((pixel >> 24) != 0) {
                         size_t canvas_idx = (size_t)gy * canvas->width + (size_t)gx;
-                        // SPEC: Set final alpha to 0xFF
+                        // Set final alpha to 0xFF
                         frame_pixels[canvas_idx] = pixel | 0xFF000000;
                     }
                 }
@@ -587,8 +580,5 @@ void animate_generate_frame(const struct canvas* canvas, size_t frame,
 // Optional extension
 void animate_set_animation_function(struct sprite_placement* sprite_placement,
                                    animate_fn fn, void* priv) {
-    // reserved for future use
-    (void)sprite_placement;
-    (void)fn;
-    (void)priv;
+
 }
