@@ -7,7 +7,7 @@ test_simple: main_simple.c animate.o | animate.h
 	gcc $^ -o $@
 
 animate.o: animate.c | animate.h
-	gcc -fPIC -c $^ -o $@
+	gcc -Wall -Werror -Wvla -std=c11 -g -fPIC -c $^ -o $@
 
 
 
@@ -40,7 +40,7 @@ $(API_DOC): Doxyfile | animate.h
 	cp latex/refman.pdf $@
 
 clean:
-	rm -f animate.o
+	rm -f animate.o test_simple
 	rm -f Doxyfile
 	rm -rf latex
 
