@@ -335,9 +335,6 @@ void animate_placement_up(struct sprite_placement* sprite_placement){
    n->next = v;
    v->prev = n;
 
-   if (n_next != NULL) {
-       n_next->prev = v;
-   }
 }
 
 void animate_placement_down(struct sprite_placement* sprite_placement){
