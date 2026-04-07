@@ -109,10 +109,15 @@ struct sprite* animate_create_sprite(const char* file) {
    struct bitmap_header header;
    struct bitmapv5_header bh5; // contains information about how many pixels wide and pixel tall the image is
   
-   //to read the first label
-   fread(&header, sizeof(struct bitmap_header), 1, fp);
-   //read the second label
-   fread(&bh5, sizeof(struct bitmapv5_header), 1, fp);
+ if (fread(&header, sizeof(struct bitmap_header), 1, fp) != 1) {
+    fclose(fp);
+    return NULL;
+}
+
+if (fread(&bh5, sizeof(struct bitmapv5_header), 1, fp) != 1) {
+    fclose(fp);
+    return NULL;
+}
 
    // create the struct box by itself:
    struct sprite *s = malloc(sizeof(struct sprite));
@@ -138,7 +143,12 @@ struct sprite* animate_create_sprite(const char* file) {
    // BMP stores rows bottom-to-top so we load the last row first so index 0 = top row visually
    for (int i = (int)s->height - 1; i >= 0; i--) {
        color_t* row_destination = &s->pixels[i * s->width];
-       fread(row_destination, sizeof(color_t), s->width, fp);
+       if (fread(row_destination, sizeof(color_t), s->width, fp) != s->width) {
+        free(s->pixels);
+        free(s);
+        fclose(fp);
+        return NULL;
+    }
    }
    fclose(fp);
    return s;
@@ -467,7 +477,7 @@ void animate_destroy_placement(struct sprite_placement* sprite_placement) {
     // decrement ref_count now that this placement no longer uses the sprite
     struct sprite* s = node_d->sprite;
     if (s != NULL) {
-        node_d->sprite -> ref_count--;
+        node_d->sprite->ref_count--;
     }
 
     free(node_d);
